@@ -74,10 +74,87 @@ def build() -> str:
     after = band(36, 40)
     trough = band(22, 30)
 
-    early = efg.filter(pl.col("bucket") >= 32)
     late = efg.filter(pl.col("bucket") <= 3)
-    early_efg = early["efg"].mean() if early.height else float("nan")
     late_efg = late["efg"].mean() if late.height else float("nan")
+
+    # PB-5: what the 32+ arm holds. Most of it shot before any 2-for-1 choice.
+    treated = windows.filter(pl.col("two_for_one"))
+    held = windows.filter(~pl.col("two_for_one"))
+    t_40 = float((treated["first_fga_sec"] >= 40).mean())
+    h_20 = float((held["first_fga_sec"] < 20).mean())
+    h_5 = float((held["first_fga_sec"] < 5).mean())
+
+    # PB-2: the shot-quality cost, from 14_sensitivity.py (game-clustered)
+    cost = {r["group"]: r for r in pl.read_csv(OUT / "efg_cost.csv").iter_rows(named=True)}
+    c23, cnba = cost["nba 2023-24"], cost["nba pooled"]
+    pooled_nr = (pl.read_csv(OUT / "seasons_pooled.csv")
+                 .filter((pl.col("league") == "nba") & (pl.col("quantity") == "net_restricted"))
+                 .row(0, named=True))
+    cost_excl = _excl(c23["ci_lo"], c23["ci_hi"])
+    cost_text = (
+        f"Shots with 28 to 35.99 seconds left, where 2-for-1 launches land, have "
+        f"**eFG% {c23['efg_28_35']:.3f}** ({c23['n_28_35']:,} attempts) against "
+        f"**{c23['efg_36_59']:.3f}** for shots with 36 to 59.99 seconds left "
+        f"({c23['n_36_59']:,} attempts): a difference of "
+        f"**{c23['diff']:+.3f}** (95% CI [{c23['ci_lo']:+.3f}, {c23['ci_hi']:+.3f}], "
+        f"resampling games), or {c23['points_per_shot_diff']:+.2f} points per shot. "
+        f"Pooled over three NBA seasons it is {cnba['diff']:+.3f} "
+        f"[{cnba['ci_lo']:+.3f}, {cnba['ci_hi']:+.3f}]. "
+        + ("So the early shot does cost something: it is a slightly worse shot. "
+           if cost_excl and c23["diff"] < 0 else
+           "One season of data cannot distinguish that difference from zero. ")
+        + (f"The cost is small next to what the early shot buys: about "
+           f"{abs(cnba['points_per_shot_diff']):.2f} points per shot, against a pooled "
+           f"net edge of {pooled_nr['estimate']:+.2f} points per window."
+           if abs(cnba["points_per_shot_diff"]) < abs(pooled_nr["estimate"]) else
+           f"The cost, about {abs(cnba['points_per_shot_diff']):.2f} points per shot, is "
+           f"not small next to the pooled net edge of {pooled_nr['estimate']:+.2f} points "
+           f"per window."))
+
+    # PB-3 and PB-6: window sensitivity, placebo, heave exclusion, fouls to give
+    ws = pl.read_csv(OUT / "window_sensitivity.csv").filter(pl.col("group") == "nba pooled")
+    ws_rows = "\n".join(
+        f"| {r['spec']} | {r['n_treated']:,} vs {r['n_control']:,} | "
+        f"{_ci(r['estimate'], r['ci_lo'], r['ci_hi'], 3)} |"
+        for r in ws.iter_rows(named=True))
+    wsd = {r["spec"]: r for r in ws.iter_rows(named=True)}
+    pub, plc = wsd["published 32-45 vs 20-32"], wsd["placebo 36-45 vs 32-36"]
+    tight = [wsd[k] for k in ("tighter 32-40 vs 24-32", "tighter 32-38 vs 26-32",
+                              "tighter 32-36 vs 28-32")]
+    tight_zero = all(not _excl(t["ci_lo"], t["ci_hi"]) for t in tight)
+    shrinks = all(t["estimate"] < pub["estimate"] for t in tight)
+    plc_excl = _excl(plc["ci_lo"], plc["ci_hi"])
+    heave = wsd["published, heave periods dropped"]
+    fouls = {(r["group"], r["arm"]): r for r in
+             pl.read_csv(OUT / "fouls_to_give.csv").iter_rows(named=True)}
+    f_t, f_h = fouls[("nba 2023-24", "first shot 32+ s")], fouls[("nba 2023-24", "first shot under 32 s")]
+    window_text = (
+        "The 20-45 second window is one choice among several. The table below "
+        "moves it (NBA, three seasons pooled, net points, 95% CIs resampling games):\n\n"
+        "| Comparison (first-shot seconds) | Team-periods | Net gap [95% CI] |\n"
+        "|---|---|---|\n" + ws_rows + "\n\n"
+        + ("A placebo split inside the 32+ arm, where both sides are 2-for-1 by the "
+           f"study's rule (36-45 against 32-36), gives {_ci(plc['estimate'], plc['ci_lo'], plc['ci_hi'])}, "
+           f"about the size of the headline {_ci(pub['estimate'], pub['ci_lo'], pub['ci_hi'])}"
+           + (", and the gap shrinks as the window tightens around 32 seconds, where "
+              "every interval includes zero" if (tight_zero and shrinks) else "")
+           + ". That pattern fits residual selection: an earlier first shot usually "
+           "means the team had the ball earlier, and the restriction does not hold "
+           "that fixed. It could also partly reflect more time for the second "
+           "possession. Either way, the restricted gap narrows selection but does "
+           "not remove it, so it is an association, not the effect of the choice."
+           if plc_excl else
+           "The placebo split inside the 32+ arm (36-45 against 32-36) gives "
+           f"{_ci(plc['estimate'], plc['ci_lo'], plc['ci_hi'])}, which this data "
+           "cannot distinguish from zero.")
+        + f"\n\nTwo more checks. Dropping every game-period with a field-goal attempt "
+        f"of 35 feet or more in the last 3 seconds leaves the pooled gap at "
+        f"{_ci(heave['estimate'], heave['ci_lo'], heave['ci_hi'])}, so end-of-quarter "
+        f"heaves do not drive it. Fouls to give are not modeled, and the arms differ "
+        f"in them: in 2023-24 the opponent committed {f_t['mean_opp_personal_fouls']:.2f} "
+        f"personal fouls per window when the first shot came at 32+ seconds and "
+        f"{f_h['mean_opp_personal_fouls']:.2f} otherwise. Both checks are in "
+        f"`output/window_sensitivity.csv` and `output/fouls_to_give.csv`.\n")
 
     efg_rows = "\n".join(
         f"| {r['bucket']}–{r['bucket'] + 3}s | {r['efg']:.3f} | {r['n']:,} |"
@@ -113,86 +190,104 @@ def build() -> str:
                "edge of what one season of data can distinguish from zero. That "
                "asymmetry is itself informative: the extra possession is real, but "
                "the opponent's reply claws back much of its value.\n")
+            + "\n" + window_text
         )
 
-    # Possession-level decision-team results, if 05_possession_analysis.py ran
+    # Possession-level decision-team results (05_possession_analysis.py,
+    # built source: the one every season uses, so section 4 and section 6
+    # show the same 2023-24 numbers)
     possession = ""
-    dpath = OUT / "decision_summary.csv"
+    dpath = OUT / "built" / "decision_summary.csv"
     if dpath.exists():
         ds = pl.read_csv(dpath)
-        db = pl.read_csv(OUT / "bootstrap_decision_quick_vs_hold.csv").row(0, named=True)
-        pv = pl.read_csv(OUT / "proxy_vs_possession.csv").row(0, named=True)
+        db = pl.read_csv(OUT / "built" / "bootstrap_decision_quick_vs_full_clock.csv").row(0, named=True)
+        da = pl.read_csv(OUT / "bootstrap_decision_quick_vs_full_clock.csv").row(0, named=True)
+        pv = pl.read_csv(OUT / "built" / "proxy_vs_possession.csv").row(0, named=True)
+        dw = pl.read_csv(OUT / "built" / "decision_windows.csv").filter(
+            pl.col("behavior") == "full_clock")
+        min_len = int((dw["start_secs"] - dw["end_secs"]).min())
         by = {r["behavior"]: r for r in ds.iter_rows(named=True)}
-        q, nm, hd = by["quick"], by["normal"], by["hold"]
+        q, nm, hd = by["quick"], by["normal"], by["full_clock"]
         total = q["n"] + nm["n"] + hd["n"]
         rec = (pl.read_csv(OUT / "possession_source_reconciliation.csv")
                .filter((pl.col("league") == "nba") & (pl.col("season") == "2023-24"))
                .row(0, named=True))
         possession = f"""
-### 4. Possession-level upgrade: the decision-team design
+### 4. Possession-level design: the team with the ball at 40 seconds
 
 The proxy limitation is closed with real possessions (pbpstats rows with
-start/end times via the bulk archive in `../docs/public-data-availability.md`;
-{rec['games_archive']:,} of {rec['games_harvested']:,} games;
-`python/05_possession_analysis.py` also documents why a
-literal translation of the old design just relocates the blindness). The
-sharper frame: **at the 40-second mark of every Q1–Q3, exactly one team has
-the ball, the team actually facing the 2-for-1 decision.** {total:,} decision
-possessions, split by the observed choice:
+start and end times, built for every season by `python/07_build_possessions.py`
+and checked against the bulk archive, which covers {rec['games_archive']:,} of
+{rec['games_harvested']:,} games of 2023-24). At the 40-second mark of every
+Q1–Q3, one team has the ball. {total:,} such possessions, split by when they
+ended:
 
 | Choice | n | Share | Net pts from 40s | Later possessions | ended in TO |
 |---|---|---|---|---|---|
-| **Quick** (released ≥28s left) | {q['n']:,} | **{q['n'] / total:.1%}** | **{q['mean_net']:+.2f}** | {q['mean_later_poss']:.2f} | {q['to_share']:.1%} |
+| **Quick** (ends with ≥28s left) | {q['n']:,} | **{q['n'] / total:.1%}** | **{q['mean_net']:+.2f}** | {q['mean_later_poss']:.2f} | {q['to_share']:.1%} |
 | Normal (16–27s) | {nm['n']:,} | {nm['n'] / total:.1%} | {nm['mean_net']:+.2f} | {nm['mean_later_poss']:.2f} | {nm['to_share']:.1%} |
-| **Hold** (carried past 15s) | {hd['n']:,} | **{hd['n'] / total:.1%}** | {hd['mean_net']:+.2f} | {hd['mean_later_poss']:.2f} | {hd['to_share']:.1%} |
+| Full clock (ends with ≤15s left) | {hd['n']:,} | {hd['n'] / total:.1%} | {hd['mean_net']:+.2f} | {hd['mean_later_poss']:.2f} | {hd['to_share']:.1%} |
 
-Three things fall out:
+The third arm was called "hold" until November 28, 2026. It is not a hold
+for the last shot. A possession already live at 40 seconds has a fresh shot
+clock that runs out at about 16 seconds, so it reaches 15 seconds only through
+a shot-clock reset (an offensive rebound, a foul, a kicked ball); the shortest
+one lasted {min_len} seconds. The {hd['n']} cases are possessions that used the
+full shot clock and got a reset. The real hold decision belongs to the team
+that gets the ball after the mark, and section 7 measures it.
 
-1. **The debate is over in practice.** Teams with the ball at the decision
-   moment go quick {q['n'] / total:.0%} of the time; genuine holds are nearly
-   extinct: {hd['n']} team-periods in a full season. The argument this study
-   set out to test has largely been settled by the league's behavior.
-2. **The mechanism is now measured directly**: quick teams average
-   {q['mean_later_poss']:.2f} further possessions after the mark vs
-   {hd['mean_later_poss']:.2f} for holds (the extra possession counted,
-   not inferred from shots; a possession counts if it produced a shot, a
-   free-throw trip, or a turnover).
-3. Quick minus hold on net points from the mark:
-   **{db['estimate']:+.2f} [{db['ci_lo']:+.2f}, {db['ci_hi']:+.2f}]**,
-   consistent with the tactic paying, but with {db['n_control']} holds the
-   comparison is honest about being underpowered. When a strategy wins the
-   behavioral argument this thoroughly, its control group disappears.
+1. Teams with the ball at 40 seconds end the possession by the 28-second mark
+   {q['n'] / total:.0%} of the time.
+2. **The mechanism is measured directly**: quick teams average
+   {q['mean_later_poss']:.2f} further possessions after the mark against
+   {hd['mean_later_poss']:.2f} for the full-clock group (a possession counts
+   if it produced a shot, a free-throw trip, or a turnover).
+3. Quick minus full clock on net points from the mark:
+   **{db['estimate']:+.2f} [{db['ci_lo']:+.2f}, {db['ci_hi']:+.2f}]**, with
+   {db['n_control']} full-clock possessions. This compares shooting early with
+   using the whole shot clock plus a reset, not with holding for the last shot.
+   (The bulk archive's version of the same table gives
+   {da['estimate']:+.2f} [{da['ci_lo']:+.2f}, {da['ci_hi']:+.2f}], the value in the
+   correction note; the two sources differ only in how they draw a period's
+   last possession, `python/08_reconcile_possessions.py`.)
 
-The first-shot proxy, scored against observed choices: it flags
-{pv['quick_correctly_flagged']:.0%} of true quicks but correctly identifies
-only {pv['hold_correctly_unflagged']:.0%} of true holds, quantifying exactly
-how much limitation 2 mattered.
+The first-shot proxy, scored against these possessions: it flags
+{pv['quick_correctly_flagged']:.0%} of quick possessions but leaves unflagged
+only {pv['full_clock_correctly_unflagged']:.0%} of full-clock ones.
 """
 
-    # the closing statement follows the restricted net interval, not a fixed text
+    # the closing statement follows the intervals, not a fixed text
     net_settled = False
     if rpath.exists():
         net_settled = rn["ci_lo"] > 0 or rn["ci_hi"] < 0
-    pooled_path = OUT / "seasons_pooled.csv"
-    pooled_ok = False
-    if pooled_path.exists():
-        pnr = (pl.read_csv(pooled_path)
-               .filter((pl.col("league") == "nba") & (pl.col("quantity") == "net_restricted"))
-               .row(0, named=True))
-        pooled_ok = pnr["ci_lo"] > 0
+    pooled_ok = pooled_nr["ci_lo"] > 0
     closing = (
-        "on a net basis, in the comparable sample, the advantage is smaller but "
-        "its interval excludes zero"
-        + (", and pooling three NBA seasons (section 6) confirms it.**" if pooled_ok
-           else ".**") if net_settled else
-        "on a net basis, in the comparable sample, one season of data cannot "
-        "cleanly distinguish the advantage from zero.**")
+        "On net points, in the comparable sample, the gap is smaller but its "
+        "interval excludes zero"
+        + (", and pooled over three NBA seasons (section 6) it stays above zero" if pooled_ok
+           else "")
+        if net_settled else
+        "On net points, in the comparable sample, one season of data cannot "
+        "distinguish the gap from zero")
+    cost_clause = (
+        "the early shot is slightly worse than an ordinary shot (section 3), a "
+        "small cost next to the extra possession"
+        if cost_excl and c23["diff"] < 0 and abs(cnba["points_per_shot_diff"]) < abs(pooled_nr["estimate"])
+        else "the early shot's quality cost is measured in section 3")
 
     return f"""{MARKER}
 
 Based on **{n_games:,} games** of 2023-24 play-by-play (sections 1-5; section 6
-adds two more NBA seasons and three WNBA seasons). Every number is generated by
-`python/03_findings.py` from `output/`, not typed by hand.
+adds two more NBA seasons and three WNBA seasons, and section 7 uses all six).
+Every number is generated by `python/03_findings.py` from `output/`, not typed
+by hand.
+
+Three clock rules appear below, and each table names the one it uses. The
+glossary's 2-for-1 is a shot with about 25 to 36 seconds left. Sections 1 to 3
+split team-periods by whether the first shot of the final minute came with 32
+or more seconds left. Section 4 calls a possession "quick" when the team with
+the ball at the 40-second mark ends it with 28 or more seconds left. Section 7
+studies the team that gets the ball with 25 to 38 seconds left.
 
 ### 1. Teams really do hunt the 2-for-1
 
@@ -200,25 +295,25 @@ Of the {t['team_periods_n'] + h['team_periods_n']:,} team-periods with a shot in
 final 60 seconds of Q1–Q3, **{share:.0%}** took their first shot with 32 or more
 seconds left.
 
-The share alone is weak evidence. Later in the window there is simply more
-opportunity to shoot. The strong evidence is a **local spike exactly at the
-threshold**:
+The share alone is weak evidence, because a team that has the ball early in the
+window has more time in which to shoot. The strong evidence is a **local spike
+exactly at the threshold**:
 
 | First shot at | Mean team-periods per second |
 |---|---|
 | 22–30s (the wait) | {trough:.0f} |
 | **31–33s (the threshold)** | **{spike:.0f}** |
-| 36–40s (later, more opportunity) | {after:.0f} |
+| 36–40s (earlier in the window) | {after:.0f} |
 
 Teams bunch at 31–33 seconds **{spike / after:.2f}× more** than at 36–40 seconds,
-even though the later band has more chances to shoot and should be higher if nothing
-special happened at 32. That discontinuity is the behavior itself, visible in the
-raw counts rather than assumed: coaches are running this play deliberately.
-See `figures/fig1_first_shot_timing.png`.
+even though a first shot can come from more possessions in the earlier band, so
+it should be higher if nothing special happened at 32. That discontinuity is the
+behavior itself, visible in the raw counts rather than assumed: coaches are
+running this play deliberately. See `figures/fig1_first_shot_timing.png`.
 
-### 2. The 2-for-1 is associated with more points, on both sides of the ball
+### 2. An early first shot is associated with more points, on both sides of the ball
 
-| | First shot ≥ 32s (2-for-1) | First shot < 32s (held) |
+| | First shot 32-60s | First shot under 32s |
 |---|---|---|
 | Team-periods | {t['team_periods_n']:,} | {h['team_periods_n']:,} |
 | Mean points in window | **{t['mean_points']:.3f}** | **{h['mean_points']:.3f}** |
@@ -227,39 +322,40 @@ See `figures/fig1_first_shot_timing.png`.
 | Mean field-goal attempts | **{t['mean_fga']:.2f}** | **{h['mean_fga']:.2f}** |
 | Effective FG% | **{t['mean_efg']:.3f}** | **{h['mean_efg']:.3f}** |
 
+These arms are not "2-for-1" and "hold". {t_40:.0%} of the first-shot-32-60s
+team-periods took that shot with 40 or more seconds left, before any 2-for-1
+choice exists, and {h_20:.0%} of the under-32s team-periods first shot with
+under 20 seconds left ({h_5:.0%} with under 5), mostly because they got the ball
+late. So the raw gaps below compare having the ball early with getting it late.
+
 Own-points difference: **{boot['estimate']:+.3f}** per team-period
 (95% bootstrap CI [{boot['ci_lo']:+.3f}, {boot['ci_hi']:+.3f}], {excl} zero,
 {int(boot['reps']):,} resamples).
 
-**Why net matters:** the case for holding the ball is precisely that it denies
-the opponent a reply, so an outcome that only counts a team's own points misses
+**Why net matters:** the case for holding the ball is that it denies the
+opponent a reply, so an outcome that only counts a team's own points misses
 half the trade. On net points the raw gap is **{boot_net['estimate']:+.3f}**
-(95% CI [{boot_net['ci_lo']:+.3f}, {boot_net['ci_hi']:+.3f}]). But read the
-sensitivity analysis below before taking either raw gap at face value, because
-the "held" group includes many team-periods where the *opponent* controlled the
-window.
+(95% CI [{boot_net['ci_lo']:+.3f}, {boot_net['ci_hi']:+.3f}]). Read the
+sensitivity analysis below before taking either raw gap at face value.
 
 The mechanism is visible in the FGA row: roughly
 **{t['mean_fga'] - h['mean_fga']:+.2f} extra shots** per window. That is the extra
-possession, showing up exactly where it should.
+possession, showing up where it should.
 {restricted}
-### 3. The expected cost never appears
+### 3. The early shot's quality cost is small, not zero
 
-The standard objection to the 2-for-1 is that you rush a bad shot to create the
-extra possession. **In this data that cost does not show up.**
+The standard objection to the 2-for-1 is that you rush a worse shot to create
+the extra possession.
 
 | Seconds left | Effective FG% | Attempts |
 |---|---|---|
 {efg_rows}
 
-Shots taken with 32+ seconds left average **eFG% {early_efg:.3f}**: ordinary,
-in-rhythm shots. The genuinely bad shot is the buzzer-beater: **eFG% {late_efg:.3f}**
-in the last four seconds.
+{cost_text}
 
-That reframes the decision. The 2-for-1 does not trade a good shot for a bad one. It
-**adds** a normal-quality possession, because the desperation heave at the buzzer
-gets taken either way. The team that holds gives up the extra possession and still
-takes the bad shot.
+The worst shot is the buzzer-beater: **eFG% {late_efg:.3f}** in the last four
+seconds, and that heave gets taken either way. So the 2-for-1 trades a slightly
+worse shot for an extra possession; it does not trade a good shot for a bad one.
 {possession}
 ### 5. What this does not establish
 
@@ -269,14 +365,15 @@ timing: a team that does not get the ball until 20 seconds remain *cannot* run a
 therefore selection: teams with the ball earlier were more likely to have just
 gotten a stop, and may be in transition against an unset defense.
 
-The sensitivity analysis narrows that gap but does not close it. The honest
+The restricted comparison narrows that gap but does not close it, and the
+placebo split in section 2 says some selection remains. The supported
 statement is: **teams that shoot early score more in the window, the extra
-possession is real and measurable, and the usual objection to the strategy (a
-rushed, bad shot) is not visible in the data. What limits the payoff is not
-shot quality but the opponent's reply: {closing} Section 4's decision-team
-design removes the "never had the ball" confound but not the choice itself,
-which is still made by teams, not assigned.
-{seasons_section()}"""
+possession is real and measurable, and {cost_clause}. {closing}.** That is an
+association. Score margin, team quality, and how the possession started are
+not held fixed here; section 7 conditions on start time and start type (live
+ball or dead ball) for the hold decision.
+{seasons_section()}
+{hold_section()}"""
 
 
 def _ci(est: float, lo: float, hi: float, digits: int = 2) -> str:
@@ -310,14 +407,14 @@ def seasons_section() -> str:
         rows.append(
             f"| {r['league'].upper()} {r['season']} | {r['games']:,} | "
             f"{r['proxy_2for1_share']:.1%} | {r['spike_ratio']:.2f} | "
-            f"{r['quick_share']:.1%} | {r['hold_n']} | {restricted} | "
-            f"{_ci(r['quick_minus_hold'], r['quick_minus_hold_lo'], r['quick_minus_hold_hi'])} |")
+            f"{r['quick_share']:.1%} | {r['full_clock_n']} | {restricted} | "
+            f"{_ci(r['quick_minus_full_clock'], r['quick_minus_full_clock_lo'], r['quick_minus_full_clock_hi'])} |")
     table = "\n".join(rows)
 
     prow = []
     for lg in ("nba", "wnba"):
         cells = []
-        for q in ("own", "net", "net_restricted", "decision_quick_minus_hold"):
+        for q in ("own", "net", "net_restricted", "decision_quick_minus_full_clock"):
             p = pool(lg, q)
             cells.append(_ci(p["estimate"], p["ci_lo"], p["ci_hi"]))
         prow.append(f"| {pool(lg, 'own')['seasons']} | " + " | ".join(cells) + " |")
@@ -327,14 +424,10 @@ def seasons_section() -> str:
     first, last = nba.row(0, named=True), nba.row(-1, named=True)
     qmin, qmax = nba["quick_share"].min(), nba["quick_share"].max()
     rising = bool((nba["quick_share"].diff().drop_nulls() > 0).all())
-    holds = ", ".join(str(h) for h in nba["hold_n"])
     spike_falling = bool((nba["spike_ratio"].diff().drop_nulls() < 0).all())
-    nr, nd = pool("nba", "net_restricted"), pool("nba", "decision_quick_minus_hold")
-    wr, wd = pool("wnba", "net_restricted"), pool("wnba", "decision_quick_minus_hold")
+    nr, nd = pool("nba", "net_restricted"), pool("nba", "decision_quick_minus_full_clock")
+    wr, wd = pool("wnba", "net_restricted"), pool("wnba", "decision_quick_minus_full_clock")
     w_spike_max = wnba["spike_ratio"].max()
-    w_holds = ", ".join(str(h) for h in wnba["hold_n"])
-    w_hold_share = float(wnba["hold_n"].sum() / wnba["decision_periods"].sum())
-    n_hold_share = float(nba["hold_n"].sum() / nba["decision_periods"].sum())
 
     archive_games = int(src["games_from_archive"].sum())
     ac = pl.read_csv(OUT / "archive_check.csv")
@@ -344,15 +437,12 @@ def seasons_section() -> str:
     agree_lo, agree_hi = src["agree_share"].min(), src["agree_share"].max()
     rmin = rec["behavior_agree"].min()
     agree_text = ("agrees on every decision period both sources classify"
-                  if rmin == 1.0 else f"agrees on at least {rmin:.1%} of decision periods")
+                  if rmin == 1.0 else f"agrees on {rmin:.2%} or more of decision periods")
 
     nba_trend = (
         f"**The quick rate is not still rising** ({qmin:.1%} to {qmax:.1%} across "
-        f"the three seasons), and **holds are not going extinct**: {holds} "
-        f"in {first['season']}, {nba.row(1, named=True)['season']} and "
-        f"{last['season']}." if not rising else
-        f"The quick rate rose every season ({qmin:.1%} to {qmax:.1%}); holds "
-        f"ran {holds}.")
+        f"the three seasons)." if not rising else
+        f"The quick rate rose every season ({qmin:.1%} to {qmax:.1%}).")
     spike = (
         f" The bunching at the 32-second threshold is fading: the 31-33s spike "
         f"fell from {first['spike_ratio']:.2f}× to {last['spike_ratio']:.2f}× the "
@@ -362,20 +452,20 @@ def seasons_section() -> str:
     nba_net = (
         f"Pooled over three seasons, the restricted-sample net gap is "
         f"**{_ci(nr['estimate'], nr['ci_lo'], nr['ci_hi'], 3)}**, which "
-        + ("excludes zero: the question one season left open is settled in the "
-           "2-for-1's favor." if nr["ci_lo"] > 0 else
-           "still includes zero."))
+        + ("excludes zero. Section 2's window checks still apply: it is an "
+           "association that narrows selection, not the effect of the choice."
+           if nr["ci_lo"] > 0 else "still includes zero."))
     wnba_designs = (
-        f"**The two designs disagree in the WNBA.** The decision-team comparison "
-        f"says going quick pays ({_ci(wd['estimate'], wd['ci_lo'], wd['ci_hi'])} "
-        f"net points, n = {wd['n_control']} holds pooled), but the shot-timing "
-        f"comparison restricted to first shots at 20-45s finds "
-        f"{_ci(wr['estimate'], wr['ci_lo'], wr['ci_hi'])}. The decision-team "
-        f"design is the more direct of the two (it conditions on who had the "
-        f"ball at the mark), so it carries the conclusion, with the disagreement "
-        f"stated." if _excl(wd["ci_lo"], wd["ci_hi"]) != _excl(wr["ci_lo"], wr["ci_hi"])
+        f"**The two WNBA comparisons disagree.** Quick minus full clock for the "
+        f"team with the ball at 40 seconds is {_ci(wd['estimate'], wd['ci_lo'], wd['ci_hi'])} "
+        f"net points ({wd['n_control']} full-clock possessions pooled); the shot-timing "
+        f"comparison restricted to first shots at 20-45s is "
+        f"{_ci(wr['estimate'], wr['ci_lo'], wr['ci_hi'])}. They answer different "
+        f"questions, and neither compares shooting early with holding for the "
+        f"last shot (section 7 does), so the WNBA reading stays open."
+        if _excl(wd["ci_lo"], wd["ci_hi"]) != _excl(wr["ci_lo"], wr["ci_hi"])
         else
-        f"Both WNBA designs point the same way: decision-team "
+        f"Both WNBA comparisons point the same way: quick minus full clock "
         f"{_ci(wd['estimate'], wd['ci_lo'], wd['ci_hi'])}, restricted shot-timing "
         f"{_ci(wr['estimate'], wr['ci_lo'], wr['ci_hi'])}.")
 
@@ -389,32 +479,29 @@ quarters but the same 24-second shot clock, so the 60-second window and
 32-second threshold carry over unchanged. Possessions for every season come
 from the pbpstats library (`python/07_build_possessions.py`), checked against
 the bulk archive on the seasons it covers (`python/08_reconcile_possessions.py`:
-the quick/normal/hold call {agree_text}).
+the quick/normal/full-clock call {agree_text}).
 
-| League-season | Games | First shot ≥ 32s | 31-33s spike | Quick share | Holds | Restricted net gap [95% CI] | Quick minus hold, net [95% CI] |
+| League-season | Games | First shot ≥ 32s | 31-33s spike | Quick share | Full clock | Restricted net gap [95% CI] | Quick minus full clock, net [95% CI] |
 |---|---|---|---|---|---|---|---|
 {table}
 
-Pooled within each league (bootstrap 95% CIs; the R implementation reproduces
-the window estimates, `python/04_reconcile.py --pooled`):
+Pooled within each league (bootstrap 95% CIs; R reproduces every estimate
+exactly and every interval endpoint within 10% of the interval's width,
+`python/04_reconcile.py --pooled`):
 
-| Seasons | Own-points gap | Net gap | Restricted net gap | Quick minus hold, net |
+| Seasons | Own-points gap | Net gap | Restricted net gap | Quick minus full clock, net |
 |---|---|---|---|---|
 {ptable}
 
 1. **NBA.** {nba_trend}{spike}
-2. **NBA, the open question from one season.** {nba_net} Quick minus hold
-   on the decision-team design pools to
+2. **NBA, the open question from one season.** {nba_net} Quick minus full
+   clock for the team with the ball at 40 seconds pools to
    **{_ci(nd['estimate'], nd['ci_lo'], nd['ci_hi'])}** net points over
-   {nd['n_control']} holds.
+   {nd['n_control']} full-clock possessions.
 3. **WNBA.** Teams go quick less often than in the NBA
    ({wnba['quick_share'].min():.1%} to {wnba['quick_share'].max():.1%}) and do not
    bunch at the threshold at all (the 31-33s spike never exceeds
-   {w_spike_max:.2f}× the 36-40s rate). Holds are
-   {'more common' if w_hold_share > n_hold_share else 'no more common'}
-   ({w_hold_share:.1%} of decisions vs {n_hold_share:.1%} in the NBA) but still
-   rare ({w_holds} a season), so the WNBA does not supply the large hold group
-   the replication hoped for.
+   {w_spike_max:.2f}× the 36-40s rate).
 4. {wnba_designs}
 
 **Data sources for the added seasons.** stats.nba.com began timing out
@@ -424,6 +511,123 @@ the V3 archive instead (`python/01b_import_v3_archive.py`; on the
 season's window points were then checked against an independent feed, the
 NBA's liveData play-by-play: they agree on {agree_lo:.2%} to {agree_hi:.2%} of
 team-periods (`python/10_check_sources.py`).
+"""
+
+
+def hold_section() -> str:
+    """Section 7: hold for the last shot, from 13_hold_decision.py (design
+    pre-specified in docs/design.md)."""
+    counts = pl.read_csv(OUT / "hold_decision_counts.csv")
+    est = pl.read_csv(OUT / "hold_decision_estimates.csv")
+    cells = pl.read_csv(OUT / "hold_decision_cells.csv")
+
+    def e(league: str, season: str, rule: str, estimator: str) -> dict:
+        return est.filter((pl.col("league") == league) & (pl.col("season") == season)
+                          & (pl.col("rule") == rule)
+                          & (pl.col("estimator") == estimator)).row(0, named=True)
+
+    def name(r: dict) -> str:
+        return (f"{r['league'].upper()} {r['season']}" if r["season"] != "pooled"
+                else f"{r['league'].upper()} pooled")
+
+    count_rows = "\n".join(
+        f"| {name(r)} | {r['possessions']:,} | {r['hold']:,} ({r['hold_share']:.1%}) | "
+        f"{r['early']:,} | {r['neither']:,} | {r['live_share']:.0%} |"
+        for r in counts.iter_rows(named=True))
+    est_rows = []
+    for r in counts.iter_rows(named=True):
+        raw, st = e(r["league"], r["season"], "primary", "raw"), e(r["league"], r["season"], "primary", "stratified")
+        alt = e(r["league"], r["season"], "within_8s", "stratified")
+        est_rows.append(
+            f"| {name(r)} | {_ci(raw['estimate'], raw['ci_lo'], raw['ci_hi'])} | "
+            f"{_ci(st['estimate'], st['ci_lo'], st['ci_hi'])} | {st['holds_dropped']} | "
+            f"{_ci(alt['estimate'], alt['ci_lo'], alt['ci_hi'])} |")
+    est_table = "\n".join(est_rows)
+    nc = cells.filter((pl.col("league") == "nba") & (pl.col("season") == "pooled"))
+    cell_rows = "\n".join(
+        f"| {r['band']} s | {r['start_type']} | {r['n_hold']:,} | {r['n_early']:,} | "
+        f"{r['mean_net_hold']:+.2f} | {r['mean_net_early']:+.2f} |"
+        for r in nc.iter_rows(named=True))
+
+    nraw, nst = e("nba", "pooled", "primary", "raw"), e("nba", "pooled", "primary", "stratified")
+    wst = e("wnba", "pooled", "primary", "stratified")
+    nba_c = counts.filter(pl.col("league") == "nba")
+    first = counts.row(0, named=True)
+    big = nc.sort("n_hold", descending=True).row(0, named=True)
+    big_share = big["n_hold"] / nc["n_hold"].sum()
+    seasons_st = est.filter((pl.col("league") == "nba") & (pl.col("season") != "pooled")
+                            & (pl.col("rule") == "primary")
+                            & (pl.col("estimator") == "stratified"))
+    signs_differ = (seasons_st["ci_lo"] > 0).any() and (seasons_st["ci_hi"] < 0).any()
+
+    verdict = (
+        "once the start of the possession is held fixed, this data does not show "
+        "that shooting early beats it" if nst["ci_lo"] <= 0 else
+        "even with the start of the possession held fixed, shooting early does "
+        "better in this data, as an association, not a controlled effect")
+
+    def reading(r: dict) -> str:
+        if r["ci_lo"] > 0:
+            return "favors shooting early"
+        if r["ci_hi"] < 0:
+            return "favors holding"
+        return "is not distinguishable from zero in this data"
+
+    return f"""
+### 7. Hold for the last shot: the team that gets the ball after the mark
+
+The real hold decision belongs to a team that gets the ball with about 25 to
+38 seconds left, too late for a clean 2-for-1: hold for the last shot, or play
+the possession and give the opponent the ball back with time to use it. The
+design was written down before any outcome comparison was run
+(`docs/design.md`, November 28, 2026, after the earlier results were known).
+Sample: every Q1-Q3 possession that starts with 25 to 38 seconds left. **Hold**:
+it ends with 5 seconds or less left. **Shoot early**: it ends with 20 or more
+seconds left, so the opponent gets a possession with time for a normal set.
+Outcome: net points for the team with the ball from the possession start to
+the end of the period. Intervals resample games. `python/13_hold_decision.py`
+and `R/13_hold_decision.R` are separate implementations; counts and estimates
+match exactly, and interval endpoints within 10% of the width.
+
+Holds are common. In {first['league'].upper()} {first['season']}, {first['hold']:,} of
+{first['possessions']:,} such possessions ended with 5 seconds or less left:
+
+| League-season | Possessions | Hold | Shoot early | Neither | Live-ball start |
+|---|---|---|---|---|---|
+{count_rows}
+
+Teams choose the arm, and the arms start differently. A possession that starts
+at 34 to 38 seconds cannot reach 5 seconds left without a shot-clock reset, so
+holds pile up in the early start bands; and a live-ball start (a defensive
+rebound or a steal) invites a quick shot. The headline estimate therefore
+compares holds with early shots inside the same start band (25-27, 28-30,
+31-33, 34-38 seconds) and start type, weighting each cell by its holds. Score
+margin, lineups, and team quality are not held fixed.
+
+| Shoot early minus hold, net points | Raw [95% CI] | Same start band and type [95% CI] | Holds left out | Same, secondary rule [95% CI] |
+|---|---|---|---|---|
+{est_table}
+
+The secondary rule calls a possession "shoot early" when it ends within 8
+seconds of its start. "Holds left out" are holds in cells with fewer than 10
+possessions in either arm.
+
+What it finds. The raw comparison favors shooting early in the NBA
+({_ci(nraw['estimate'], nraw['ci_lo'], nraw['ci_hi'])} pooled), but much of that is how the
+possession started. Inside the same start band and start type, the pooled NBA
+estimate is **{_ci(nst['estimate'], nst['ci_lo'], nst['ci_hi'])}**, which
+{reading(nst)}; the pooled WNBA estimate is
+**{_ci(wst['estimate'], wst['ci_lo'], wst['ci_hi'])}**, which {reading(wst)}.
+{'The NBA seasons do not agree with each other: at least one season favors shooting early and at least one favors holding. ' if signs_differ else ''}The comparison is thin where holds are common. The cells, NBA pooled:
+
+| Start | Start type | Holds | Shot early | Net, hold | Net, shot early |
+|---|---|---|---|---|---|
+{cell_rows}
+
+{big_share:.0%} of NBA holds come from {big['start_type']}-ball starts at
+{big['band']} seconds, where only {big['n_early']:,} possessions shot early, so the
+stratified estimate leans on a small comparison group. The supported reading:
+holding for the last shot is a common choice, and {verdict}.
 """
 
 
@@ -444,7 +648,7 @@ def correction_note() -> str:
     total = int(c["team_periods"]["corrected"])
     changed2 = int(c["second_pass_points_changed"]["corrected"])
     total2 = int(c["second_pass_team_periods"]["corrected"])
-    heads = ["own_gap", "net_gap", "net_gap_restricted", "quick_minus_hold"]
+    heads = ["own_gap", "net_gap", "net_gap_restricted", "quick_minus_full_clock"]
     direction = ("Every estimate moved in the 2-for-1's favor." if
                  all(c[q]["change"] > 0 for q in heads) else
                  "The estimates moved in both directions.")
@@ -473,7 +677,7 @@ def correction_note() -> str:
 > - Own-points gap: {pair('own_gap')}
 > - Net-points gap: {pair('net_gap')}
 > - Restricted net gap: {pair('net_gap_restricted')}
-> - Quick minus hold (decision team): {pair('quick_minus_hold', 2)}
+> - Quick minus full clock (decision team; published as "quick minus hold"): {pair('quick_minus_full_clock', 2)}
 >
 > {zero} The
 > same change sorts each table before bootstrapping, since the published
@@ -512,7 +716,7 @@ def build_regions() -> dict[str, str]:
     ordering = ("with the payoff ordering intact in each" if ordering_holds
                 else "though the payoff ordering flips in at least one")
 
-    pv = pl.read_csv(OUT / "proxy_vs_possession.csv").row(0, named=True)
+    pv = pl.read_csv(OUT / "built" / "proxy_vs_possession.csv").row(0, named=True)
 
     s = pl.read_csv(OUT / "seasons_summary.csv")
     listed = "; ".join(f"{r['league'].upper()} {r['season']} ({r['games']:,})"
@@ -520,12 +724,12 @@ def build_regions() -> dict[str, str]:
     coverage = f"""
 **Coverage:** every regular-season game of six league-seasons, {int(s['games'].sum()):,}
 games in all: {listed}. Sections 1-5 of the findings are NBA 2023-24
-({n_games:,} games); section 6 compares all six.
+({n_games:,} games); sections 6 and 7 use all six.
 """
 
     proxy = (f"it flags {pv['quick_correctly_flagged']:.0%} of\n"
              f"   true quick attempts, but only "
-             f"{pv['hold_correctly_unflagged']:.0%} of true holds")
+             f"{pv['full_clock_correctly_unflagged']:.0%} of full-clock possessions")
 
     extension = f"""
 `python/06_team_quarter.py` (gated, wired into `run_checks.sh`) joins the

@@ -10,8 +10,8 @@ Gates, per league-season the archive has:
   1. the built table covers every harvested game;
   2. on game-periods both sources classify, the decision team (offense at the
      40-second mark) is the same in at least 99.5% of them;
-  3. on those, the quick/normal/hold call is the same in at least 99%;
-  4. the quick-minus-hold net estimate differs by less than 0.05 points and
+  3. on those, the quick/normal/full-clock call is the same in at least 99%;
+  4. the quick-minus-full-clock net estimate differs by less than 0.05 points and
      the two bootstrap intervals overlap.
 Games rebuilt with the starter check off (lenient_starters) are reported
 separately, so a problem confined to them cannot hide in the totals.
@@ -59,8 +59,8 @@ def reconcile(league: str, season: str) -> tuple[bool, dict]:
     same_beh = (both["behavior"] == both["behavior_b"])
     in_len = both["game_id"].is_in(list(lenient))
 
-    ba = pl.read_csv(out / "bootstrap_decision_quick_vs_hold.csv").row(0, named=True)
-    bb = pl.read_csv(out / "built" / "bootstrap_decision_quick_vs_hold.csv").row(0, named=True)
+    ba = pl.read_csv(out / "bootstrap_decision_quick_vs_full_clock.csv").row(0, named=True)
+    bb = pl.read_csv(out / "built" / "bootstrap_decision_quick_vs_full_clock.csv").row(0, named=True)
 
     row = {
         "league": league, "season": season,
@@ -85,7 +85,7 @@ def reconcile(league: str, season: str) -> tuple[bool, dict]:
     gates = {
         "built covers every harvested game": row["games_built"] == n_raw,
         f"decision team agrees >= {OFFENSE_MIN:.1%}": row["offense_agree"] >= OFFENSE_MIN,
-        f"quick/normal/hold agrees >= {BEHAVIOR_MIN:.0%}": row["behavior_agree"] >= BEHAVIOR_MIN,
+        f"quick/normal/full-clock agrees >= {BEHAVIOR_MIN:.0%}": row["behavior_agree"] >= BEHAVIOR_MIN,
         f"estimates within {ESTIMATE_TOL}":
             abs(row["estimate_archive"] - row["estimate_built"]) < ESTIMATE_TOL,
         "intervals overlap": ba["ci_lo"] <= bb["ci_hi"] and bb["ci_lo"] <= ba["ci_hi"],
@@ -105,10 +105,10 @@ def main() -> int:
         print(f"  decision periods: archive {r['periods_archive']:,}, built "
               f"{r['periods_built']:,}, both {r['periods_both']:,}")
         print(f"  agreement: decision team {r['offense_agree']:.2%}, "
-              f"quick/normal/hold {r['behavior_agree']:.2%}"
+              f"quick/normal/full-clock {r['behavior_agree']:.2%}"
               + (f" (lenient games: {r['behavior_agree_lenient']:.2%} of "
                  f"{r['lenient_periods']} periods)" if r['lenient_periods'] else ""))
-        print(f"  quick minus hold: archive {r['estimate_archive']:+.3f} {r['ci_archive']}, "
+        print(f"  quick minus full clock: archive {r['estimate_archive']:+.3f} {r['ci_archive']}, "
               f"built {r['estimate_built']:+.3f} {r['ci_built']}")
         print(f"  (reported, not gated) later possessions agree on "
               f"{r['later_poss_agree']:.1%}; mean archive {r['later_poss_mean_archive']:.2f}, "

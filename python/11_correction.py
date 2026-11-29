@@ -69,8 +69,11 @@ def rows() -> list[dict]:
                         ("bootstrap_net_diff.csv", "net_gap"),
                         ("bootstrap_restricted.csv", "own_gap_restricted"),
                         ("bootstrap_net_restricted.csv", "net_gap_restricted"),
-                        ("bootstrap_decision_quick_vs_hold.csv", "quick_minus_hold")]:
-        o, n = published(name).row(0, named=True), current(name).row(0, named=True)
+                        ("bootstrap_decision_quick_vs_hold.csv", "quick_minus_full_clock")]:
+        # the decision-team "hold" arm was renamed "full clock" on
+        # 2026-11-28 (docs/design.md); the published commit has the old names
+        new_name = name.replace("quick_vs_hold", "quick_vs_full_clock")
+        o, n = published(name).row(0, named=True), current(new_name).row(0, named=True)
         for col, suffix in [("estimate", ""), ("ci_lo", "_lo"), ("ci_hi", "_hi")]:
             add(label + suffix, o[col], n[col])
 
@@ -80,8 +83,8 @@ def rows() -> list[dict]:
         for col in ["mean_points", "mean_opp_points", "mean_net"]:
             add(f"{label}_{col}", o[col], n[col])
 
-    for behavior in ["quick", "normal", "hold"]:
-        o = published("decision_summary.csv").filter(pl.col("behavior") == behavior).row(0, named=True)
+    for behavior, old in [("quick", "quick"), ("normal", "normal"), ("full_clock", "hold")]:
+        o = published("decision_summary.csv").filter(pl.col("behavior") == old).row(0, named=True)
         n = current("decision_summary.csv").filter(pl.col("behavior") == behavior).row(0, named=True)
         add(f"{behavior}_mean_net", o["mean_net"], n["mean_net"])
         add(f"{behavior}_later_poss", o["mean_later_poss"], n["mean_later_poss"])

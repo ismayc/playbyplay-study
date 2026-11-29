@@ -10,7 +10,7 @@ Diagrams:
   dg1_final_minute  the clock marks the study uses (the 60-second window,
                     the 40-second decision mark, the 32-second first-shot
                     threshold) on one real 2-for-1, and how the decision
-                    team's choice is sorted into quick, normal, and hold
+                    team's choice is sorted into quick, normal, and full clock
                     (data/possessions/nba_2023-24.parquet, data/raw_pbp/,
                     output/decision_windows.csv, output/decision_summary.csv)
   dg2_own_to_net    how the own-points headline becomes the fair net
@@ -56,7 +56,7 @@ def _load(rel: str, name: str):
 A02 = _load("python/02_analysis.py", "pbp_02_for_diagrams")
 A05 = _load("python/05_possession_analysis.py", "pbp_05_for_diagrams")
 WINDOW, THRESH = A02.WINDOW_SEC, A02.TWO_FOR_ONE_SEC
-DECISION, QUICK_END, HOLD_END = A05.DECISION_T, A05.QUICK_END, A05.HOLD_END
+DECISION, QUICK_END, FULL_END = A05.DECISION_T, A05.QUICK_END, A05.FULL_CLOCK_END
 
 # Text keys only. dg1's example: the first 2023-24 decision period (by game
 # ID) that went quick and got exactly one more possession. dg3's example is
@@ -226,15 +226,19 @@ def final_minute(narrow: bool) -> fd.Diagram:
     y += 18
     y = para(d, pad, y, "by when its possession ends", W - 2 * pad, small, fill="ink2") + 18
     zones = [("quick", "Quick", DECISION, QUICK_END, "nba", 0.9),
-             ("normal", "Normal", QUICK_END, HOLD_END, "ink3", 0.45),
-             ("hold", "Hold", HOLD_END, 0.0, "c4", 0.55)]
+             ("normal", "Normal", QUICK_END, FULL_END, "ink3", 0.45),
+             # "full clock" was "hold" until 2026-11-28: a possession live at
+             # 40 s reaches 15 s only through a shot-clock reset, so it is not
+             # a hold for the last shot (docs/design.md)
+             ("full_clock", "Full clock", FULL_END, 0.0, "c4", 0.55)]
     zh = 30
     for key, lab, s0, s1, col, op in zones:
         d.rect(x(s0), y, x(s1) - x(s0), zh, fill=col, opacity=op, rx=3)
         d.line(x(s0), y, x(s0), y + zh, stroke="surface", sw=2)
-        d.text((x(s0) + x(s1)) / 2, y + zh * 0.68, lab, size=fs,
+        d.text((x(s0) + x(s1)) / 2, y + zh * 0.68, lab,
+               size=small if (narrow and key == "full_clock") else fs,
                fill="surface" if key == "quick" else "ink", anchor="middle", weight="700")
-    for s in (DECISION, QUICK_END, HOLD_END, 0.0):
+    for s in (DECISION, QUICK_END, FULL_END, 0.0):
         d.text(x(s), y + zh + 18, f"{int(s)} s", size=small, fill="ink2", anchor="middle")
     y += zh + 48
     d.text(pad, y, f"NBA 2023-24, {total:,} decisions:", size=small, fill="ink2")

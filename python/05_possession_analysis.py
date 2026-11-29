@@ -10,9 +10,17 @@ possession data (pbpstats rows with start/end times, via the bulk archive in
     the team facing the actual 2-for-1 decision. Condition on being that
     team, then split by the observed CHOICE:
 
-      quick  - possession released early (ends with >=28s left): went 2-for-1
-      normal - possession ends 16-27s left
-      hold   - possession carried deep (ends with <=15s left): denied a reply
+      quick      - possession released early (ends with >=28s left): went 2-for-1
+      normal     - possession ends 16-27s left
+      full_clock - possession ends with <=15s left
+
+    "full_clock" was called "hold" until November 28, 2026. It is not a
+    hold for the last shot: a possession already live at 40s has a fresh
+    shot clock that runs out at about 16s, so it reaches 15s only through a
+    shot-clock reset (offensive rebound, foul, kicked ball) or a lag in the
+    scoring event. The shortest one lasted 25 seconds in every league-season.
+    The real hold decision belongs to the team that gets the ball AFTER the
+    mark; docs/design.md and 13_hold_decision.py measure it.
 
     Outcome: NET points from the 40s mark to the buzzer, for the decision
     team. Everyone in the comparison had the ball at the same moment, so the
@@ -39,7 +47,7 @@ Two possession sources, selected by --source:
 Input : seasons.ARCHIVE[...] or data/possessions/<tag>.parquet
         data/raw_pbp/<prefix>*.parquet  (V3 events: scores, team h/v map)
 Output: <out>/decision_windows.csv, <out>/decision_summary.csv,
-        <out>/bootstrap_decision_quick_vs_hold.csv, <out>/proxy_vs_possession.csv
+        <out>/bootstrap_decision_quick_vs_full_clock.csv, <out>/proxy_vs_possession.csv
         where <out> is seasons.out_dir(...) for the archive source and
         seasons.out_dir(...)/built for the built source
 
@@ -63,7 +71,7 @@ OUT = ROOT / "output"
 
 DECISION_T = 40.0   # the ball-holder at this mark faces the 2-for-1 decision
 QUICK_END = 28.0    # released by here = went for the 2-for-1
-HOLD_END = 15.0     # still holding past here = denied the reply
+FULL_CLOCK_END = 15.0  # still live past here = used the full shot clock (or a reset)
 
 
 def mmss(col: str) -> pl.Expr:
@@ -186,7 +194,7 @@ def main() -> int:
                             & (pl.col("end_secs") < DECISION_T))
                 .with_columns(
                     behavior=pl.when(pl.col("end_secs") >= QUICK_END).then(pl.lit("quick"))
-                    .when(pl.col("end_secs") <= HOLD_END).then(pl.lit("hold"))
+                    .when(pl.col("end_secs") <= FULL_CLOCK_END).then(pl.lit("full_clock"))
                     .otherwise(pl.lit("normal"))))
     # exactly one decision team per period (a few periods have none, e.g.
     # possession boundaries exactly at the mark)
@@ -259,13 +267,13 @@ def main() -> int:
                 "ci_hi": float(hi), "reps": 4000, "n_treated": len(a), "n_control": len(b)}
 
     q = merged.filter(pl.col("behavior") == "quick")["net"].to_numpy()
-    h = merged.filter(pl.col("behavior") == "hold")["net"].to_numpy()
+    h = merged.filter(pl.col("behavior") == "full_clock")["net"].to_numpy()
     res = boot(q, h, seed=21)
-    print(f"\nquick minus hold, net from {DECISION_T:.0f}s: {res['estimate']:+.3f} "
+    print(f"\nquick minus full clock, net from {DECISION_T:.0f}s: {res['estimate']:+.3f} "
           f"[{res['ci_lo']:+.3f}, {res['ci_hi']:+.3f}] "
           f"(n={res['n_treated']:,} vs {res['n_control']:,})")
-    pl.DataFrame([{"quantity": "decision_quick_minus_hold_net", **res}]
-                 ).write_csv(OUT / "bootstrap_decision_quick_vs_hold.csv")
+    pl.DataFrame([{"quantity": "decision_quick_minus_full_clock_net", **res}]
+                 ).write_csv(OUT / "bootstrap_decision_quick_vs_full_clock.csv")
 
     # ---- how often did the first-shot proxy misread the choice? ------------
     windows = (pl.read_csv(windows_dir / "team_period_windows.csv")
@@ -274,16 +282,16 @@ def main() -> int:
                       right_on=["gameId", "period", "location"], how="inner")
           .with_columns(proxy_said_quick=pl.col("two_for_one")))
     agree_quick = pv.filter(pl.col("behavior") == "quick")["proxy_said_quick"].mean()
-    agree_hold = (~pv.filter(pl.col("behavior") == "hold")["proxy_said_quick"]).mean()
+    agree_full = (~pv.filter(pl.col("behavior") == "full_clock")["proxy_said_quick"]).mean()
     pl.DataFrame([{
         "quantity": "proxy_vs_observed_choice",
         "quick_correctly_flagged": float(agree_quick),
-        "hold_correctly_unflagged": float(agree_hold),
+        "full_clock_correctly_unflagged": float(agree_full),
         "n_quick": pv.filter(pl.col("behavior") == "quick").height,
-        "n_hold": pv.filter(pl.col("behavior") == "hold").height,
+        "n_full_clock": pv.filter(pl.col("behavior") == "full_clock").height,
     }]).write_csv(OUT / "proxy_vs_possession.csv")
     print(f"first-shot proxy vs observed choice: flags {agree_quick:.0%} of true "
-          f"quicks, correctly ignores {agree_hold:.0%} of true holds")
+          f"quicks, correctly ignores {agree_full:.0%} of full-clock possessions")
     return 0
 
 

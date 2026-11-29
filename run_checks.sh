@@ -14,8 +14,13 @@ echo "=== unit tests: R (testthat) ==="
 Rscript tests/R/run_tests.R
 
 echo
-echo "=== reconciliation: R vs Python, every league-season and pooled ==="
-$PY python/04_reconcile.py --all --pooled | tail -1
+echo "=== reconciliation: R vs Python, every league-season, pooled, decision team, hold design, review checks ==="
+$PY python/04_reconcile.py --all --pooled --decision --hold --sensitivity --teams | tail -1
+
+echo
+echo "=== hold design and review checks: committed tables reproduce ==="
+$PY python/13_hold_decision.py --check | tail -1
+$PY python/14_sensitivity.py --check | tail -1
 
 echo
 echo "=== team/quarter extension: offline gate replay, every league-season ==="

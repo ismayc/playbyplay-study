@@ -1,0 +1,2 @@
+quantity,estimate,ci_lo,ci_hi,reps,n_treated,n_control
+decision_quick_minus_full_clock_net,0.9176822749625826,0.32592406991661343,1.4955627271755398,4000,3118,24

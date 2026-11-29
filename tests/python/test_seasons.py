@@ -70,3 +70,27 @@ def test_live_window_points_use_the_60_second_mark(source_check, tmp_path, monke
     (tmp_path / "live_0029900001.json").write_text(json.dumps({"game": {"actions": acts}}))
     pts = {r["location"]: r["points_live"] for r in source_check.live_window_points("0029900001")}
     assert pts == {"h": 2.0, "v": 3.0}
+
+
+def test_hold_design_stratified_estimate_by_hand():
+    """13_hold_decision.estimates: raw is the plain difference of arm means;
+    stratified weights each kept cell's difference by its holds."""
+    hd = load_script("python/13_hold_decision.py", "pbp_hold")
+    rows = []
+    # cell A (25-27 dead): early mean 1.0, hold mean 0.0, 10 each
+    rows += [(g, "25-27", "dead", "early", 1.0) for g in range(10)]
+    rows += [(g, "25-27", "dead", "hold", 0.0) for g in range(10)]
+    # cell B (28-30 live): early mean 0.0, hold mean 1.0, 30 holds, 10 early
+    rows += [(100 + g, "28-30", "live", "early", 0.0) for g in range(10)]
+    rows += [(100 + g, "28-30", "live", "hold", 1.0) for g in range(30)]
+    # a thin cell (fewer than MIN_ARM early) is left out of the stratified one
+    rows += [(200, "31-33", "dead", "early", 5.0), (200, "31-33", "dead", "hold", 0.0)]
+    frame = pl.DataFrame(rows, schema=["game_id", "band", "start_type", "arm", "net"],
+                         orient="row")
+    out = {r["estimator"]: r for r in hd.estimates(frame, "arm", seed=1)}
+    early = (10 * 1.0 + 0 + 5.0) / 21
+    hold = (0 + 30 * 1.0 + 0) / 41
+    assert out["raw"]["estimate"] == pytest.approx(early - hold)
+    assert out["stratified"]["estimate"] == pytest.approx((10 * 1.0 + 30 * -1.0) / 40)
+    assert out["stratified"]["holds_dropped"] == 1
+    assert out["stratified"]["cells_kept"] == 2

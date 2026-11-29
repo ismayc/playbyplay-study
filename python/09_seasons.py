@@ -8,12 +8,13 @@ covers, so the trend compares like with like; 08_reconcile_possessions.py is
 what licenses that.
 
 The questions the 2023-24 study could not answer from one season:
-  * is the quick rate still rising, and are holds now fully extinct?
+  * is the quick rate still rising? (The decision-team "hold" arm of 05 was
+    renamed "full clock" on 2026-11-28: it is not a hold for the last shot.
+    The hold decision is measured by 13_hold_decision.py; see docs/design.md.)
   * does the bunching at the 32-second threshold sharpen?
   * the restricted-sample net gap's interval sat at zero on one season; does
     pooling seasons resolve it?
-  * does the WNBA hunt the 2-for-1 at NBA rates, or does a real hold group
-    still exist there?
+  * does the WNBA hunt the 2-for-1 at NBA rates?
 
 Pooling concatenates each league's team-periods (or decision possessions)
 across its three seasons and bootstraps the same difference as 02/05, with
@@ -22,8 +23,9 @@ fixed seeds. R/09_pooled.R repeats the window bootstraps independently;
 
 Outputs: output/seasons_summary.csv   one row per league-season
          output/seasons_pooled.csv    pooled estimates per league
-         figures/fig5_quick_share_by_season.html
+         figures/fig5_quick_share_by_season.html   (hold counts from 13)
          figures/fig6_restricted_net_by_season.html
+         figures/fig7_hold_vs_early.html            (estimates from 13)
 
 Run: python python/09_seasons.py           build
      python python/09_seasons.py --check   fail if the committed tables differ
@@ -100,15 +102,15 @@ def season_row(league: str, season: str) -> dict:
         "efg_last_4s": float(efg.filter(pl.col("bucket") <= 3)["efg"].mean()),
         "decision_periods": total,
         "quick_n": by["quick"]["n"], "normal_n": by["normal"]["n"],
-        "hold_n": by["hold"]["n"],
+        "full_clock_n": by["full_clock"]["n"],
         "quick_share": by["quick"]["n"] / total,
-        "hold_share": by["hold"]["n"] / total,
+        "full_clock_share": by["full_clock"]["n"] / total,
         "quick_later_poss": by["quick"]["mean_later_poss"],
-        "hold_later_poss": by["hold"]["mean_later_poss"],
-        **ci_cols("quick_minus_hold",
-                  read_row(out / "built" / "bootstrap_decision_quick_vs_hold.csv")),
+        "full_clock_later_poss": by["full_clock"]["mean_later_poss"],
+        **ci_cols("quick_minus_full_clock",
+                  read_row(out / "built" / "bootstrap_decision_quick_vs_full_clock.csv")),
         "proxy_flags_quick": pv["quick_correctly_flagged"],
-        "proxy_ignores_hold": pv["hold_correctly_unflagged"],
+        "proxy_ignores_full_clock": pv["full_clock_correctly_unflagged"],
     }
 
 
@@ -135,8 +137,8 @@ def pooled_rows(league: str) -> list[dict]:
         rows.append({"league": league, "seasons": label, "quantity": name,
                      **boot_diff(a, b, POOLED_SEEDS[name])})
     q = decision.filter(pl.col("behavior") == "quick")["net"].to_numpy()
-    h = decision.filter(pl.col("behavior") == "hold")["net"].to_numpy()
-    rows.append({"league": league, "seasons": label, "quantity": "decision_quick_minus_hold",
+    h = decision.filter(pl.col("behavior") == "full_clock")["net"].to_numpy()
+    rows.append({"league": league, "seasons": label, "quantity": "decision_quick_minus_full_clock",
                  **boot_diff(q, h, POOLED_SEEDS["decision"])})
     return rows
 
@@ -155,24 +157,52 @@ def figures(summary: pl.DataFrame, pooled: pl.DataFrame) -> None:
     # One trace per league, each a single color: famplot ignores per-bar
     # color arrays (verified 2026-10-19: every bar rendered in one blue), so
     # the league split has to come from separate, named traces.
+    # Holds for the last shot, from 13_hold_decision.py: the share of Q1-Q3
+    # possessions that start with 25-38 s left and end with 5 s or less left.
+    # (Until 2026-11-28 this figure showed the decision-team "hold" count of
+    # 05, which is a full-clock possession, not a hold; see docs/design.md.)
+    counts = (pl.read_csv(OUT / "hold_decision_counts.csv")
+              .filter(pl.col("season") != "pooled"))
     fig = go.Figure()
     for league, color in (("nba", "#1E3A5F"), ("wnba", "#C8102E")):
-        part = summary.filter(pl.col("league") == league)
+        part = counts.filter(pl.col("league") == league)
         fig.add_trace(go.Bar(
             name=league.upper(),
-            x=[seasons.label(league, s) for s in part["season"]], y=part["quick_share"],
+            x=[seasons.label(league, s) for s in part["season"]], y=part["hold_share"],
             marker=dict(color=color, line=dict(color="white", width=1)),
-            text=[f"{h} holds" for h in part["hold_n"]], textposition="outside",
-            customdata=part.select("hold_n", "decision_periods").rows(),
-            hovertemplate=("%{x}: %{y:.1%} quick<br>%{customdata[0]} holds of "
-                           "%{customdata[1]:,} decisions<extra></extra>")))
+            text=[f"{h:,} holds" for h in part["hold"]], textposition="outside",
+            customdata=part.select("hold", "possessions", "early").rows(),
+            hovertemplate=("%{x}: %{y:.1%} held to 5 s or less<br>%{customdata[0]:,} "
+                           "holds, %{customdata[2]:,} shot early, of %{customdata[1]:,} "
+                           "possessions<extra></extra>")))
     fig.update_layout(template="plotly_white", showlegend=True, height=400,
                       barmode="stack",   # distinct categories: keeps bars centered
                       legend=dict(orientation="h", y=1.02, x=0, yanchor="bottom"),
-                      yaxis=dict(tickformat=".0%", range=[0, 1],
-                                 title="share of decisions that went quick"),
-                      title="Who still holds? The 2-for-1 decision by league-season")
+                      yaxis=dict(tickformat=".0%", range=[0, 0.3],
+                                 title="share that held to 5 s or less"),
+                      title="Holds are common: possessions starting at 25-38 s left")
     fig.write_html(FIG / "fig5_quick_share_by_season.html", include_plotlyjs="cdn")
+
+    # Shoot early minus hold, stratified by start band and start type, with
+    # game-clustered 95% intervals (13_hold_decision.py, primary rule).
+    est = (pl.read_csv(OUT / "hold_decision_estimates.csv")
+           .filter((pl.col("rule") == "primary") & (pl.col("estimator") == "stratified")))
+    hrows = [(f"{seasons.label(r['league'], r['season'])}" if r["season"] != "pooled"
+              else f"{r['league'].upper()} pooled", r["estimate"], r["ci_lo"], r["ci_hi"])
+             for r in est.iter_rows(named=True)]
+    fig = go.Figure(go.Scatter(
+        x=[r[1] for r in hrows], y=[r[0] for r in hrows], mode="markers",
+        marker=dict(size=9, color="#1E3A5F"),
+        error_x=dict(type="data", symmetric=False,
+                     array=[r[3] - r[1] for r in hrows],
+                     arrayminus=[r[1] - r[2] for r in hrows]),
+        hovertemplate="%{y}: %{x:+.2f}<extra></extra>"))
+    fig.add_vline(x=0, line_dash="dot", line_color="#767b88")
+    fig.update_layout(template="plotly_white", height=60 + 42 * len(hrows),
+                      title="Shoot early minus hold, same start time and start type (95% CI)",
+                      xaxis_title="net points to the end of the period",
+                      yaxis=dict(autorange="reversed"))
+    fig.write_html(FIG / "fig7_hold_vs_early.html", include_plotlyjs="cdn")
 
     # The season labels: the fig5 rewrite (per-league traces) dropped the list
     # this loop read, so a full run died here while --check, which skips the
@@ -193,8 +223,8 @@ def figures(summary: pl.DataFrame, pooled: pl.DataFrame) -> None:
         hovertemplate="%{y}: %{x:+.3f}<extra></extra>"))
     fig.add_vline(x=0, line_dash="dot", line_color="#767b88")
     fig.update_layout(template="plotly_white", height=60 + 42 * len(rows),
-                      title="Net-points gap, first shot 20-45s, by season and pooled (95% CI)",
-                      xaxis_title="2-for-1 minus hold, net points per window",
+                      title="Net-points gap, first shot 32-45 s vs 20-31 s, by season and pooled (95% CI)",
+                      xaxis_title="first shot 32-45 s minus 20-31 s, net points per window",
                       yaxis=dict(autorange="reversed"))
     fig.write_html(FIG / "fig6_restricted_net_by_season.html", include_plotlyjs="cdn")
 
@@ -225,8 +255,8 @@ def main(argv: list[str]) -> int:
     pooled.write_csv(OUT / "seasons_pooled.csv")
     with pl.Config(tbl_rows=-1, tbl_cols=-1, tbl_width_chars=200):
         print(summary.select("league", "season", "games", "proxy_2for1_share", "spike_ratio",
-                             "quick_share", "hold_n", "net_gap_restricted",
-                             "net_gap_restricted_lo", "quick_minus_hold"))
+                             "quick_share", "full_clock_n", "net_gap_restricted",
+                             "net_gap_restricted_lo", "quick_minus_full_clock"))
         print(pooled)
     figures(summary, pooled)
     return 0

@@ -1,2 +1,2 @@
-quantity,quick_correctly_flagged,hold_correctly_unflagged,n_quick,n_hold
+quantity,quick_correctly_flagged,full_clock_correctly_unflagged,n_quick,n_full_clock
 proxy_vs_observed_choice,0.8273769386378962,0.37254901960784315,2966,51

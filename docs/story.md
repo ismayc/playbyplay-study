@@ -1,12 +1,14 @@
-# The 2-for-1 is real, coaches actually do it, and it pays
+# The 2-for-1 is real, coaches run it on purpose, and its edge is modest
 
 With thirty-some seconds left in a quarter, a team with the ball faces a
-genuine strategic fork: shoot quickly and buy an extra possession before
+genuine strategic fork: shoot quickly and get an extra possession before
 the buzzer, or hold for the last shot and deny the opponent any reply.
 Coaches disagree about this in public. A full season of play-by-play
-(all 1,230 games of 2023-24) lets us ask two separable questions: do teams
-actually play the 2-for-1, and does it pay? Two more NBA seasons and three
-WNBA seasons then test whether the answer holds.
+(all 1,230 games of 2023-24) lets us ask three questions: do teams
+actually play the 2-for-1, is an early first shot associated with more
+points, and what happens when a team that gets the ball later holds for
+the last shot? Two more NBA seasons and three WNBA seasons then test
+whether the answers hold.
 
 <div class="tiles">
 <div class="tile"><div class="label">First shot at 32+ seconds</div>
@@ -15,9 +17,9 @@ WNBA seasons then test whether the answer holds.
 <div class="tile"><div class="label">Launch-rate spike at 31&ndash;33s</div>
 <div class="value">1.37&times;</div>
 <div class="sub">201 team-periods per second, versus 147 in the 36&ndash;40 second band.</div></div>
-<div class="tile"><div class="label">Own-points edge</div>
-<div class="value">+0.78</div>
-<div class="sub">Points per team-period over holding; on net points, in the fairest comparison, about +0.2.</div></div>
+<div class="tile"><div class="label">Net edge, comparable sample</div>
+<div class="value">+0.22</div>
+<div class="sub">Net points per window, first shot at 32&ndash;45 s against 20&ndash;31 s, three NBA seasons pooled; an association, not a controlled effect.</div></div>
 <div class="tile"><div class="label">Corrected October 19, 2026</div>
 <div class="value">15%</div>
 <div class="sub">Of 2023-24 windows had wrong points until an independent feed caught an ordering bug.</div></div>
@@ -27,7 +29,7 @@ Both questions are read off the final minute of a quarter. The diagram below
 marks the clock points the study uses on one real 2-for-1, and shows how the
 team with the ball is sorted by what it chose.
 
-{{svg:dg1_final_minute|The final minute of a quarter. Top: the window, the decision mark, and the 2-for-1 threshold, with one real 2-for-1 drawn on them; the team that shot early got the ball back. Bottom: how the team with the ball at the decision mark is sorted by when its possession ends. Quick teams got about one more possession; holds almost never did.}}
+{{svg:dg1_final_minute|The final minute of a quarter. Top: the window, the decision mark, and the 2-for-1 threshold, with one real 2-for-1 drawn on them; the team that shot early got the ball back. Bottom: how the team with the ball at the decision mark is sorted by when its possession ends. Quick teams got about one more possession; full-clock possessions, which reach 15 seconds only through a shot-clock reset, rarely did.}}
 
 <div class="eyebrow beat">The fingerprint</div>
 
@@ -48,28 +50,34 @@ except a decision rule.
 
 <div class="eyebrow beat">The payoff</div>
 
-## The extra possession is real, and so is the edge
+## The extra possession is real; the net edge is modest
 
-So teams do it. Should they? Counting a team's own points, 2-for-1 windows
-produce +0.78 more points per team-period than holds (95% bootstrap CI
-[+0.68, +0.88]). The mechanism shows up exactly where it should, as
-roughly +0.94 extra field-goal attempts per window. The extra possession is
-real, not an accounting trick.
+So teams do it. Is it associated with more points? Team-periods whose
+first shot of the final minute came with 32 or more seconds left scored
++0.78 more points than those whose first shot came later (95% bootstrap CI
+[+0.68, +0.88]). The mechanism shows up where it should, as roughly +0.94
+extra field-goal attempts per window. But that raw gap mostly compares
+teams that had the ball early with teams that got it late: 76% of the early
+group took that first shot with 40 or more seconds left, before any 2-for-1
+choice exists.
 
-But the case for holding the ball was never about your own points. It is
-that holding denies the opponent a reply. So the honest outcome is **net**
-points, and the honest comparison controls for the fact that the team with
-the ball early is a different kind of team-period. On net points, in the
-comparable-sample analysis, the edge shrinks to +0.24 per opportunity
-(95% CI [+0.03, +0.44]): the opponent's reply claws back about half of the
-gain, but not all of it. Pooled over three NBA seasons that net edge is
-+0.22 [+0.10, +0.34], clearly above zero. The decision favors shooting
-early: you give up nothing on shot quality, and you keep a real, if
-modest, edge after the opponent answers.
+The case for holding the ball was never about your own points. It is that
+holding denies the opponent a reply. So the outcome that matters is **net**
+points, compared between team-periods that had the ball at similar times.
+On net points, in that comparable sample, the gap is +0.24 per window in
+2023-24 (95% CI [+0.03, +0.44]), and pooled over three NBA seasons it is
++0.22 [+0.10, +0.34]. That is an association, and some selection remains in
+it: splitting the early group itself at 36 seconds, where both sides are
+2-for-1 by the study's rule, gives a gap of about the same size,
++0.19 [+0.05, +0.34], and the gap shrinks toward zero as the window tightens
+around 32 seconds. The early shot also costs a little: its effective
+field-goal percentage is 0.520 against 0.556 for earlier shots, a
+difference of −0.036 [−0.064, −0.009], or about −0.07 points per shot.
+That cost is small next to the extra possession, but it is not zero.
 
 {{svg:dg2_own_to_net|How the own-points headline becomes the fair comparison, one step at a time. Comparing only team-periods that had the ball at similar times removes part of the gap as selection; subtracting the opponent's reply removes about half of what is left; pooling three NBA seasons narrows the interval and leaves it above zero.}}
 
-{{fig:fig2_efg_by_clock|Shooting efficiency by seconds left on the clock. Necessary because the standard objection to the 2-for-1 is that the early shot is a rushed, bad shot. This figure shows efficiency in the 25–36 second launch window sits at normal levels, so the extra possession is not being bought with junk offense. (The sibling shot-quality study later re-priced this window with a full shot model and confirmed it: about −0.8 points per 100 shots, close to free.)}}
+{{fig:fig2_efg_by_clock|Shooting efficiency by seconds left on the clock. Necessary because the standard objection to the 2-for-1 is that the early shot is a rushed, worse shot. Efficiency in the 28–35 second launch bands sits a little below the bands before it, a small cost, and far above the buzzer-beater. (The sibling shot-quality study priced this window with a full shot model: shot selection costs about −0.8 points per 100 shots, and the shots that went up made fewer than expected, 1.03 points per shot against 1.10 for shots with more time.)}}
 
 <div class="eyebrow beat">The scouting report</div>
 
@@ -100,18 +108,45 @@ design, because endgame strategy changes everything).
 
 <div class="eyebrow beat">Three seasons</div>
 
-## The habit has stopped spreading, and the holdouts came back
+## The habit has stopped spreading
 
 One season could not say whether the 2-for-1 was still taking over. Three
 can. Looking only at the team that has the ball at the 40-second mark, the
-share that goes quick sits at 84.5%, 82.4% and 83.0% across 2023-24 to
-2025-26: flat, not rising. Holding for the last shot, nearly extinct at 24
-team-periods in 2023-24, ran 50 and 48 in the next two seasons. The
-bunching at the 32-second threshold also softened, from 1.37× to 1.19× the
-rate in the 36–40 second band. The play is standard, but the league has not
-finished converging on it.
+share that goes quick sits at 84.5%, 82.4%, and 83.0% across 2023-24 to
+2025-26: flat, not rising. The bunching at the 32-second threshold also
+softened, from 1.37× to 1.19× the rate in the 36–40 second band. The play is
+standard, but the league has not finished converging on it.
 
-{{fig:fig5_quick_share_by_season|Share of 2-for-1 decisions that went quick, by league-season, with the number of holds on each bar. Necessary because "everyone already does it" was a one-season claim: the NBA bars are flat, the holds doubled after 2023-24, and the WNBA bars sit lower.}}
+<div class="eyebrow beat">Holding for the last shot</div>
+
+## Holds are common, and the data cannot say they lose
+
+An earlier version of this page said holds for the last shot had almost
+disappeared. That was a definition problem: it counted only teams already
+holding the ball at the 40-second mark, whose shot clock runs out before 15
+seconds unless it is reset. The real hold decision belongs to the team that
+gets the ball with about 25 to 38 seconds left. A new comparison, written
+down before its results were computed, looks at exactly those possessions.
+In 2023-24, 736 of 4,508 of them ended with 5 seconds or less left.
+
+{{fig:fig5_quick_share_by_season|Share of possessions that start with 25 to 38 seconds left and end with 5 seconds or less left, by league-season, with the number of holds on each bar. Necessary because the earlier claim that holds had nearly disappeared came from a definition that could not see them: in every season, about one such possession in six is a hold.}}
+
+Does holding cost points? Compared raw, possessions that shot early (ending
+with 20 or more seconds left, so the opponent gets a real possession) did
+better by +0.25 net points pooled over three NBA seasons (95% CI
+[+0.16, +0.34]). But the two groups start differently: early shots come
+more often after a steal or a defensive rebound, and from earlier start
+times. Comparing holds with early shots that started in the same time band
+and the same way, the pooled NBA difference is −0.18 [−0.39, +0.04], which
+this data cannot distinguish from zero, and the WNBA's is +0.08
+[−0.28, +0.41]. The NBA seasons disagree with each other, and the
+comparison is thin where holds are most common: after a made basket with 25
+to 27 seconds left, 794 possessions held and only 27 shot early. The
+supported reading is that holding for the last shot is a common choice, and
+once the start of the possession is held fixed, this data does not show
+that shooting early beats it.
+
+{{fig:fig7_hold_vs_early|Shoot early minus hold, net points to the end of the period, comparing possessions that started in the same time band and the same way, with 95% intervals that resample games. Necessary because the raw comparison favors shooting early, and this one shows how much of that is how the possession started: the pooled intervals include zero.}}
 
 <div class="eyebrow beat">The WNBA</div>
 
@@ -122,18 +157,15 @@ the same 60-second window and 32-second threshold apply. WNBA teams with
 the ball at the mark go quick 76% to 78% of the time, below the NBA's
 rate, and they do not time the first shot to the threshold at all: the
 31–33 second band never reaches even the rate of the 36–40 second band.
-The hope for the replication was a larger group of teams that hold, which
-would make the comparison better powered. Holds are about twice as
-common as in the NBA, but that is still only 16 to 19 a season.
+Is an early first shot associated with more points there? The two
+shot-timing comparisons disagree. For the team with the ball at the
+40-second mark, going quick beats using the full shot clock by +0.71 net
+points pooled over 2024-2026 (95% CI [+0.25, +1.18]). The comparison
+restricted to first shots at 20–45 seconds finds −0.13 [−0.36, +0.11].
+They answer different questions, and neither compares shooting early with
+holding for the last shot, so the WNBA answer stays open.
 
-Does it pay there? The possession-level comparison says yes: quick minus
-hold pools to +0.71 net points over 2024-2026 (95% CI [+0.25, +1.18]). The
-shot-timing comparison restricted to first shots at 20–45 seconds does
-not: −0.13 [−0.36, +0.11]. The possession design is the more direct of the
-two, because it compares only teams that had the ball at the mark, so it
-carries the conclusion, but the disagreement is real and worth stating.
-
-{{fig:fig6_restricted_net_by_season|The restricted net-points gap with its 95% interval for every league-season and pooled by league. Necessary because the one-season question was whether this interval clears zero: pooled, the NBA's does, and the WNBA's does not on this design.}}
+{{fig:fig6_restricted_net_by_season|The restricted net-points gap (first shot at 32–45 seconds against 20–31 seconds) with its 95% interval for every league-season and pooled by league. Necessary because the one-season question was whether this interval clears zero: pooled, the NBA's does, and the WNBA's does not.}}
 
 <div class="eyebrow beat">The correction</div>
 

@@ -102,14 +102,15 @@ def figures(team: pl.DataFrame, quarter: pl.DataFrame) -> None:
                        "<br>own pts/window %{customdata[1]:.2f} · net "
                        "%{customdata[2]:+.2f}<extra></extra>")))
     league = float(team["tfo"].sum()) / float(team["windows"].sum())
-    fig.add_vline(x=league, line_dash="dot", line_color="#767b88",
-                  annotation_text=f"league {league:.0%}",
-                  annotation_position="bottom right")
+    # No on-plot label: bars can reach the line at any width, so the league
+    # rate is named in the axis title instead.
+    fig.add_vline(x=league, line_dash="dot", line_color="#767b88")
     fig.update_layout(
         title="Who hunts the 2-for-1: share of final-minute windows with a "
               "32+ second first shot, "
               + (SEASON if LEAGUE == "nba" else seasons.label(LEAGUE, SEASON)),
-        xaxis_title="2-for-1 rate", yaxis_title="",
+        xaxis_title=f"2-for-1 rate (dotted line: league {league:.0%})",
+        yaxis_title="",
         xaxis_tickformat=".0%", height=640,
         template="plotly_white",
         yaxis=dict(autorange="reversed", tickfont=dict(size=10)),

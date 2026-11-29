@@ -3,9 +3,11 @@
 # Reads the R implementation's own per-season team-period tables
 # (team_period_windows_r.csv, written by R/02_analysis.R for each
 # league-season), pools each league's three seasons, and bootstraps the same
-# four differences as the Python side. python/04_reconcile.py --pooled
-# compares the two (different RNGs, so intervals are compared for overlap and
-# group sizes for equality).
+# four differences as the Python side, plus quick minus full clock from the
+# R decision-team tables (built/decision_windows_r.csv, R/05_possession_analysis.R).
+# python/04_reconcile.py --pooled compares the two: estimates and group sizes
+# exactly, interval endpoints within 10% of the Python interval's width
+# (different RNGs).
 #
 # Output: output/seasons_pooled_r.csv
 # Run:    Rscript R/09_pooled.R
@@ -22,7 +24,8 @@ source(file.path(ROOT, "R", "functions.R"))
 
 SEASONS <- list(nba = c("2023-24", "2024-25", "2025-26"),
                 wnba = c("2024", "2025", "2026"))
-SEEDS <- c(own = 4101, net = 4102, own_restricted = 4103, net_restricted = 4104)
+SEEDS <- c(own = 4101, net = 4102, own_restricted = 4103, net_restricted = 4104,
+           decision = 4105)
 
 season_dir <- function(league, season) {
   if (league == "nba" && season == "2023-24") file.path(ROOT, "output")
@@ -46,6 +49,17 @@ for (league in names(SEASONS)) {
     rows[[length(rows) + 1]] <- tibble::tibble(league = league, seasons = label,
                                                quantity = q) %>% bind_cols(b)
   }
+  decision <- map_dfr(ss, function(s) {
+    read_csv(file.path(season_dir(league, s), "built", "decision_windows_r.csv"),
+             show_col_types = FALSE) %>% mutate(season = s)
+  }) %>%
+    arrange(season, game_id, PERIOD) %>%
+    filter(behavior %in% c("quick", "full_clock")) %>%
+    mutate(two_for_one = behavior == "quick")
+  b <- boot_diff(decision, "net", seed = SEEDS[["decision"]])
+  rows[[length(rows) + 1]] <- tibble::tibble(league = league, seasons = label,
+                                             quantity = "decision_quick_minus_full_clock") %>%
+    bind_cols(b)
 }
 pooled <- bind_rows(rows)
 write_csv(pooled, file.path(ROOT, "output", "seasons_pooled_r.csv"))

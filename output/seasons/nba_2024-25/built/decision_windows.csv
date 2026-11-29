@@ -9,7 +9,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400003,2,CHA,quick,48.0,29.0,0,3.0
 22400003,3,ORL,quick,55.0,37.0,1,2.0
 22400004,1,NYK,quick,51.0,36.0,2,-2.0
-22400004,2,NYK,hold,57.0,14.0,1,2.0
+22400004,2,NYK,full_clock,57.0,14.0,1,2.0
 22400004,3,PHI,normal,44.0,23.0,1,0.0
 22400005,1,MIL,normal,41.0,26.0,1,2.0
 22400005,2,MIL,quick,46.0,30.0,1,3.0
@@ -133,7 +133,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400044,3,LAC,quick,42.0,28.0,2,2.0
 22400045,1,IND,quick,55.0,39.0,1,0.0
 22400045,2,DET,quick,56.0,38.0,1,-0.0
-22400045,3,DET,hold,51.0,11.0,1,2.0
+22400045,3,DET,full_clock,51.0,11.0,1,2.0
 22400046,1,TOR,quick,45.0,32.0,1,3.0
 22400046,2,MIA,quick,46.0,34.0,1,1.0
 22400046,3,TOR,quick,41.0,33.0,1,3.0
@@ -231,7 +231,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400077,2,ORL,quick,44.0,33.0,1,3.0
 22400077,3,ORL,quick,53.0,38.0,2,2.0
 22400078,1,TOR,quick,42.0,32.0,1,0.0
-22400078,2,TOR,hold,53.0,13.0,0,0.0
+22400078,2,TOR,full_clock,53.0,13.0,0,0.0
 22400078,3,TOR,quick,51.0,37.0,1,0.0
 22400079,1,CHA,quick,61.0,39.0,1,-0.0
 22400079,2,CHA,quick,45.0,35.0,1,1.0
@@ -377,7 +377,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400126,1,GSW,quick,50.0,35.0,1,0.0
 22400126,2,GSW,normal,41.0,24.0,1,0.0
 22400126,3,GSW,quick,46.0,34.0,1,3.0
-22400127,1,LAC,hold,48.0,12.0,0,-2.0
+22400127,1,LAC,full_clock,48.0,12.0,0,-2.0
 22400127,2,LAC,quick,41.0,34.0,1,5.0
 22400127,3,POR,quick,61.0,31.0,1,3.0
 22400128,1,MIL,quick,41.0,33.0,1,-0.0
@@ -480,7 +480,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400160,2,UTA,quick,47.0,32.0,1,3.0
 22400160,3,UTA,quick,50.0,35.0,1,-0.0
 22400161,1,HOU,quick,48.0,28.0,1,2.0
-22400161,2,HOU,hold,42.0,11.0,0,-2.0
+22400161,2,HOU,full_clock,42.0,11.0,0,-2.0
 22400161,3,HOU,quick,53.0,35.0,1,-3.0
 22400162,1,CHA,quick,44.0,28.0,1,-0.0
 22400162,2,MIN,quick,52.0,34.0,1,-1.0
@@ -628,7 +628,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400209,3,PHX,quick,58.0,35.0,1,3.0
 22400210,1,POR,quick,41.0,36.0,1,2.0
 22400210,2,MEM,quick,45.0,39.0,2,-1.0
-22400210,3,MEM,hold,43.0,10.0,0,2.0
+22400210,3,MEM,full_clock,43.0,10.0,0,2.0
 22400211,1,TOR,quick,41.0,31.0,2,4.0
 22400211,2,LAL,quick,48.0,35.0,1,6.0
 22400211,3,LAL,quick,58.0,35.0,1,4.0
@@ -691,7 +691,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400230,3,TOR,quick,52.0,34.0,1,2.0
 22400231,1,LAL,quick,48.0,33.0,1,2.0
 22400231,2,NOP,quick,51.0,31.0,1,0.0
-22400231,3,LAL,hold,46.0,10.0,0,-0.0
+22400231,3,LAL,full_clock,46.0,10.0,0,-0.0
 22400232,1,SAS,quick,59.0,35.0,1,2.0
 22400232,2,DAL,quick,47.0,28.0,0,0.0
 22400232,3,SAS,quick,54.0,30.0,1,-2.0
@@ -704,8 +704,8 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400235,1,MIA,quick,44.0,29.0,1,-0.0
 22400235,2,MIA,quick,42.0,29.0,1,3.0
 22400235,3,IND,quick,44.0,36.0,1,-1.0
-22400236,1,CHA,hold,50.0,11.0,0,1.0
-22400236,2,CLE,hold,43.0,13.0,0,0.0
+22400236,1,CHA,full_clock,50.0,11.0,0,1.0
+22400236,2,CLE,full_clock,43.0,13.0,0,0.0
 22400236,3,CHA,quick,55.0,33.0,1,3.0
 22400237,1,DET,quick,53.0,38.0,1,3.0
 22400237,2,DET,quick,40.0,31.0,1,-0.0
@@ -719,7 +719,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400240,1,NYK,quick,43.0,32.0,1,3.0
 22400240,2,NYK,quick,44.0,31.0,0,-1.0
 22400240,3,BKN,quick,55.0,35.0,1,-1.0
-22400241,1,CHI,hold,44.0,1.0,0,0.0
+22400241,1,CHI,full_clock,44.0,1.0,0,0.0
 22400241,2,HOU,quick,42.0,36.0,1,4.0
 22400241,3,HOU,quick,44.0,37.0,3,-0.0
 22400242,1,OKC,quick,45.0,32.0,1,1.0
@@ -751,7 +751,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400250,3,SAC,normal,40.0,20.0,1,0.0
 22400251,1,LAC,quick,45.0,32.0,1,-2.0
 22400251,2,LAC,quick,52.0,38.0,2,-1.0
-22400251,3,GSW,hold,40.0,7.0,1,-3.0
+22400251,3,GSW,full_clock,40.0,7.0,1,-3.0
 22400252,1,CLE,quick,47.0,32.0,1,0.0
 22400252,2,CLE,quick,46.0,30.0,1,0.0
 22400252,3,CLE,quick,47.0,36.0,1,1.0
@@ -783,7 +783,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400261,2,TOR,quick,70.0,37.0,1,-2.0
 22400261,3,MIN,quick,50.0,31.0,1,3.0
 22400262,1,UTA,quick,43.0,31.0,1,1.0
-22400262,2,UTA,hold,53.0,13.0,1,-2.0
+22400262,2,UTA,full_clock,53.0,13.0,1,-2.0
 22400262,3,SAS,quick,50.0,39.0,2,2.0
 22400263,1,LAL,quick,50.0,35.0,1,2.0
 22400263,2,LAL,quick,47.0,31.0,1,3.0
@@ -951,7 +951,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400317,2,CHI,quick,45.0,33.0,1,-1.0
 22400317,3,CHI,quick,40.0,35.0,1,0.0
 22400318,1,MIN,normal,44.0,26.0,1,2.0
-22400318,2,LAL,hold,43.0,15.0,0,3.0
+22400318,2,LAL,full_clock,43.0,15.0,0,3.0
 22400318,3,MIN,quick,55.0,34.0,1,2.0
 22400319,1,DET,quick,42.0,30.0,1,-0.0
 22400319,2,BOS,quick,57.0,37.0,2,-5.0
@@ -985,7 +985,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400328,3,TOR,normal,46.0,27.0,2,-3.0
 22400329,1,MEM,quick,42.0,35.0,1,2.0
 22400329,2,SAC,normal,47.0,25.0,1,-2.0
-22400329,3,MEM,hold,45.0,15.0,1,-2.0
+22400329,3,MEM,full_clock,45.0,15.0,1,-2.0
 22400330,1,NOP,quick,48.0,38.0,1,5.0
 22400330,2,PHX,quick,43.0,33.0,1,4.0
 22400330,3,NOP,quick,46.0,34.0,1,-1.0
@@ -1053,7 +1053,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400351,2,CLE,normal,50.0,27.0,1,-2.0
 22400351,3,MIA,normal,44.0,26.0,1,0.0
 22400352,1,PHX,quick,50.0,35.0,2,-4.0
-22400352,2,PHX,hold,44.0,0.0,0,-0.0
+22400352,2,PHX,full_clock,44.0,0.0,0,-0.0
 22400352,3,PHX,quick,52.0,33.0,1,2.0
 22400353,1,MEM,quick,48.0,30.0,2,-2.0
 22400353,2,MEM,normal,44.0,23.0,1,-0.0
@@ -1125,7 +1125,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400375,2,OKC,normal,45.0,27.0,0,-0.0
 22400375,3,OKC,normal,49.0,26.0,0,3.0
 22400376,1,LAL,quick,51.0,30.0,1,-0.0
-22400376,2,SAC,hold,53.0,12.0,1,1.0
+22400376,2,SAC,full_clock,53.0,12.0,1,1.0
 22400376,3,SAC,quick,49.0,31.0,1,1.0
 22400377,1,MIA,quick,40.0,30.0,2,-0.0
 22400377,2,MIA,quick,44.0,37.0,2,-0.0
@@ -1156,7 +1156,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400385,3,LAC,normal,42.0,27.0,1,-0.0
 22400386,1,SAS,quick,40.0,30.0,1,0.0
 22400386,2,POR,quick,52.0,28.0,2,-3.0
-22400386,3,SAS,hold,45.0,5.0,0,1.0
+22400386,3,SAS,full_clock,45.0,5.0,0,1.0
 22400387,1,DET,quick,43.0,34.0,1,6.0
 22400387,2,DET,quick,48.0,32.0,1,-0.0
 22400387,3,DET,quick,47.0,30.0,1,-3.0
@@ -1226,7 +1226,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400409,1,PHX,quick,48.0,30.0,1,-3.0
 22400409,2,PHX,quick,49.0,38.0,1,2.0
 22400409,3,PHX,normal,58.0,22.0,1,2.0
-22400410,1,IND,hold,44.0,15.0,0,2.0
+22400410,1,IND,full_clock,44.0,15.0,0,2.0
 22400410,2,IND,quick,51.0,32.0,1,0.0
 22400410,3,OKC,normal,44.0,25.0,0,-3.0
 22400411,1,ORL,quick,56.0,35.0,1,0.0
@@ -1246,7 +1246,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400415,3,BKN,quick,47.0,32.0,1,1.0
 22400416,1,NOP,quick,46.0,33.0,1,0.0
 22400416,2,NOP,quick,50.0,37.0,1,-2.0
-22400416,3,HOU,hold,44.0,15.0,1,-0.0
+22400416,3,HOU,full_clock,44.0,15.0,1,-0.0
 22400417,1,UTA,quick,42.0,29.0,1,-2.0
 22400417,2,POR,normal,43.0,27.0,1,3.0
 22400417,3,POR,quick,43.0,30.0,1,-2.0
@@ -1290,7 +1290,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400430,2,CHI,quick,40.0,33.0,1,0.0
 22400430,3,CHI,quick,43.0,38.0,1,-2.0
 22400431,1,GSW,quick,55.0,32.0,1,2.0
-22400431,2,PHX,hold,52.0,6.0,0,-0.0
+22400431,2,PHX,full_clock,52.0,6.0,0,-0.0
 22400431,3,GSW,normal,49.0,23.0,1,-2.0
 22400432,1,DET,quick,45.0,30.0,0,2.0
 22400432,2,DET,quick,42.0,30.0,1,3.0
@@ -1322,7 +1322,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400441,1,MIN,quick,42.0,34.0,1,-2.0
 22400441,2,MIN,normal,52.0,27.0,1,-3.0
 22400441,3,SAS,quick,49.0,34.0,1,-0.0
-22400442,1,CHA,hold,43.0,11.0,0,0.0
+22400442,1,CHA,full_clock,43.0,11.0,0,0.0
 22400442,2,CHI,quick,40.0,32.0,1,5.0
 22400442,3,CHI,normal,51.0,20.0,0,-0.0
 22400443,1,NYK,quick,52.0,35.0,1,2.0
@@ -1420,7 +1420,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400473,3,NYK,quick,46.0,29.0,1,1.0
 22400474,1,DAL,normal,48.0,20.0,1,-3.0
 22400474,2,CLE,quick,44.0,30.0,1,5.0
-22400474,3,CLE,hold,44.0,13.0,0,-2.0
+22400474,3,CLE,full_clock,44.0,13.0,0,-2.0
 22400475,1,SAS,quick,46.0,31.0,1,-0.0
 22400475,2,DEN,quick,47.0,39.0,1,4.0
 22400475,3,SAS,quick,61.0,38.0,1,-0.0
@@ -1500,7 +1500,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400500,2,LAC,quick,56.0,38.0,1,2.0
 22400500,3,MIN,quick,51.0,31.0,1,-3.0
 22400501,1,MIA,quick,55.0,38.0,1,2.0
-22400501,2,SAC,hold,50.0,13.0,0,0.0
+22400501,2,SAC,full_clock,50.0,13.0,0,0.0
 22400501,3,MIA,quick,42.0,32.0,1,4.0
 22400502,1,CHA,quick,51.0,37.0,1,0.0
 22400502,2,CHA,quick,54.0,39.0,2,5.0
@@ -1516,11 +1516,11 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400505,3,MIN,normal,43.0,19.0,0,-0.0
 22400506,1,UTA,quick,43.0,35.0,1,3.0
 22400506,2,ATL,quick,49.0,29.0,1,-0.0
-22400506,3,UTA,hold,40.0,13.0,1,-3.0
+22400506,3,UTA,full_clock,40.0,13.0,1,-3.0
 22400507,1,BOS,quick,51.0,30.0,0,2.0
 22400507,2,DEN,quick,54.0,34.0,1,3.0
 22400507,3,BOS,quick,59.0,29.0,1,-0.0
-22400508,1,GSW,hold,44.0,10.0,0,-3.0
+22400508,1,GSW,full_clock,44.0,10.0,0,-3.0
 22400508,2,MIA,normal,47.0,27.0,1,-1.0
 22400508,3,GSW,normal,52.0,26.0,1,0.0
 22400509,1,OKC,normal,48.0,27.0,1,2.0
@@ -1553,7 +1553,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400518,1,GSW,normal,42.0,23.0,0,-0.0
 22400518,2,GSW,quick,56.0,33.0,1,-2.0
 22400518,3,GSW,normal,46.0,19.0,0,2.0
-22400519,1,ORL,hold,49.0,15.0,1,-3.0
+22400519,1,ORL,full_clock,49.0,15.0,1,-3.0
 22400519,2,MIN,quick,47.0,32.0,0,3.0
 22400519,3,ORL,quick,57.0,39.0,2,-2.0
 22400520,1,HOU,quick,62.0,37.0,1,2.0
@@ -1594,7 +1594,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400531,3,DEN,quick,51.0,33.0,1,0.0
 22400532,1,ATL,quick,56.0,32.0,1,0.0
 22400532,2,ATL,quick,40.0,35.0,2,2.0
-22400532,3,HOU,hold,41.0,14.0,0,-1.0
+22400532,3,HOU,full_clock,41.0,14.0,0,-1.0
 22400533,1,UTA,quick,53.0,30.0,1,-2.0
 22400533,2,PHX,quick,67.0,37.0,1,1.0
 22400533,3,UTA,quick,44.0,33.0,1,-0.0
@@ -1681,7 +1681,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400560,3,POR,quick,53.0,32.0,1,2.0
 22400561,1,PHI,quick,47.0,29.0,1,2.0
 22400561,2,PHI,quick,52.0,28.0,0,-2.0
-22400561,3,NYK,hold,47.0,9.0,0,-1.0
+22400561,3,NYK,full_clock,47.0,9.0,0,-1.0
 22400562,1,BOS,quick,47.0,32.0,1,2.0
 22400562,2,TOR,quick,54.0,33.0,1,0.0
 22400562,3,BOS,quick,46.0,33.0,1,1.0
@@ -1729,7 +1729,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400576,3,HOU,quick,45.0,29.0,1,-0.0
 22400577,1,BOS,quick,49.0,34.0,1,-1.0
 22400577,2,BOS,quick,47.0,38.0,1,0.0
-22400577,3,BOS,hold,40.0,13.0,0,1.0
+22400577,3,BOS,full_clock,40.0,13.0,0,1.0
 22400578,1,NYK,normal,46.0,22.0,1,-1.0
 22400578,2,MIN,quick,65.0,35.0,1,-1.0
 22400578,3,MIN,quick,57.0,33.0,0,3.0
@@ -1773,7 +1773,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400591,2,POR,quick,46.0,31.0,1,5.0
 22400591,3,POR,quick,49.0,35.0,1,1.0
 22400592,1,SAS,quick,41.0,29.0,1,-0.0
-22400592,2,SAS,hold,52.0,15.0,0,-0.0
+22400592,2,SAS,full_clock,52.0,15.0,0,-0.0
 22400592,3,SAS,quick,49.0,34.0,1,-2.0
 22400593,1,ORL,quick,59.0,32.0,2,-2.0
 22400593,2,ORL,quick,53.0,36.0,1,0.0
@@ -1820,7 +1820,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400607,1,MIA,quick,51.0,37.0,1,4.0
 22400607,2,MIA,normal,51.0,24.0,1,-2.0
 22400607,3,POR,normal,51.0,27.0,1,-2.0
-22400608,1,ORL,hold,50.0,5.0,0,-1.0
+22400608,1,ORL,full_clock,50.0,5.0,0,-1.0
 22400608,2,ORL,quick,40.0,29.0,1,2.0
 22400608,3,TOR,quick,48.0,32.0,1,2.0
 22400609,1,PHI,quick,50.0,31.0,1,4.0
@@ -1946,11 +1946,11 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400649,1,CLE,normal,41.0,24.0,1,-3.0
 22400649,2,DET,quick,48.0,33.0,1,-3.0
 22400649,3,CLE,quick,54.0,32.0,1,2.0
-22400650,1,BOS,hold,46.0,11.0,1,0.0
+22400650,1,BOS,full_clock,46.0,11.0,1,0.0
 22400650,2,BOS,quick,45.0,34.0,1,0.0
 22400650,3,BOS,quick,46.0,38.0,1,5.0
 22400651,1,SAC,normal,49.0,24.0,0,-0.0
-22400651,2,BKN,hold,45.0,3.0,0,0.0
+22400651,2,BKN,full_clock,45.0,3.0,0,0.0
 22400651,3,SAC,quick,40.0,33.0,1,-0.0
 22400652,1,ORL,quick,46.0,29.0,1,1.0
 22400652,2,ORL,quick,54.0,34.0,2,-4.0
@@ -1993,7 +1993,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400664,3,DET,quick,61.0,38.0,1,2.0
 22400665,1,TOR,quick,49.0,34.0,1,-1.0
 22400665,2,TOR,quick,52.0,31.0,1,-0.0
-22400665,3,TOR,hold,53.0,15.0,0,-0.0
+22400665,3,TOR,full_clock,53.0,15.0,0,-0.0
 22400666,1,BOS,quick,54.0,38.0,1,0.0
 22400666,2,BOS,quick,46.0,31.0,1,-1.0
 22400666,3,BOS,quick,56.0,35.0,2,1.0
@@ -2034,9 +2034,9 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400678,2,ORL,quick,52.0,29.0,1,-0.0
 22400678,3,POR,normal,45.0,21.0,1,-2.0
 22400679,1,LAC,quick,57.0,34.0,1,2.0
-22400679,2,LAC,hold,47.0,12.0,1,2.0
+22400679,2,LAC,full_clock,47.0,12.0,1,2.0
 22400679,3,LAC,quick,59.0,38.0,1,5.0
-22400680,1,DAL,hold,42.0,15.0,0,-0.0
+22400680,1,DAL,full_clock,42.0,15.0,0,-0.0
 22400680,2,DET,quick,47.0,37.0,2,0.0
 22400680,3,DET,quick,42.0,32.0,1,0.0
 22400681,1,PHI,quick,41.0,28.0,1,-1.0
@@ -2136,7 +2136,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400712,2,PHI,quick,58.0,33.0,1,-4.0
 22400712,3,DAL,quick,43.0,33.0,1,1.0
 22400713,1,TOR,quick,51.0,34.0,1,2.0
-22400713,2,TOR,hold,52.0,15.0,0,0.0
+22400713,2,TOR,full_clock,52.0,15.0,0,0.0
 22400713,3,NYK,quick,40.0,32.0,1,1.0
 22400714,1,MIA,quick,53.0,37.0,1,-0.0
 22400714,2,MIA,quick,56.0,39.0,1,2.0
@@ -2199,7 +2199,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400733,2,LAC,quick,50.0,31.0,1,0.0
 22400733,3,IND,quick,66.0,35.0,1,-2.0
 22400734,1,CHA,quick,61.0,35.0,1,1.0
-22400734,2,CHA,hold,40.0,14.0,0,0.0
+22400734,2,CHA,full_clock,40.0,14.0,0,0.0
 22400734,3,CHA,normal,47.0,21.0,1,-2.0
 22400735,1,WAS,quick,50.0,32.0,1,-2.0
 22400735,2,WAS,quick,48.0,32.0,1,0.0
@@ -2300,7 +2300,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400767,1,PHX,quick,71.0,31.0,1,4.0
 22400767,2,MEM,quick,54.0,32.0,1,-3.0
 22400767,3,MEM,quick,41.0,33.0,2,-0.0
-22400768,1,LAL,hold,40.0,13.0,1,-2.0
+22400768,1,LAL,full_clock,40.0,13.0,1,-2.0
 22400768,2,UTA,quick,49.0,28.0,1,-3.0
 22400768,3,UTA,quick,44.0,38.0,1,2.0
 22400769,1,BOS,quick,52.0,35.0,1,6.0
@@ -2502,7 +2502,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400834,2,CHA,quick,42.0,38.0,2,-2.0
 22400834,3,GSW,quick,55.0,32.0,1,4.0
 22400835,1,DAL,quick,45.0,30.0,1,-0.0
-22400835,2,LAL,hold,46.0,13.0,1,-3.0
+22400835,2,LAL,full_clock,46.0,13.0,1,-3.0
 22400835,3,DAL,normal,49.0,17.0,0,-0.0
 22400836,1,BOS,quick,51.0,32.0,1,-3.0
 22400836,2,DET,normal,55.0,25.0,0,0.0
@@ -2582,7 +2582,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400861,1,DET,quick,48.0,37.0,1,3.0
 22400861,2,BKN,quick,49.0,33.0,1,-0.0
 22400861,3,DET,quick,62.0,34.0,1,-2.0
-22400862,1,SAC,hold,55.0,10.0,1,-2.0
+22400862,1,SAC,full_clock,55.0,10.0,1,-2.0
 22400862,2,HOU,quick,40.0,30.0,1,-1.0
 22400862,3,SAC,quick,47.0,33.0,1,2.0
 22400863,1,SAS,quick,42.0,29.0,2,-0.0
@@ -2665,7 +2665,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400888,3,SAS,quick,43.0,33.0,1,-1.0
 22400889,1,PHX,quick,57.0,37.0,2,5.0
 22400889,2,LAC,quick,48.0,35.0,1,2.0
-22400889,3,LAC,hold,59.0,14.0,1,-0.0
+22400889,3,LAC,full_clock,59.0,14.0,1,-0.0
 22400890,1,NOP,quick,56.0,32.0,1,-0.0
 22400890,2,LAL,quick,52.0,30.0,1,3.0
 22400890,3,LAL,quick,60.0,34.0,1,2.0
@@ -2799,7 +2799,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400933,2,IND,quick,60.0,35.0,1,-4.0
 22400933,3,CHI,quick,42.0,30.0,0,0.0
 22400934,1,HOU,quick,47.0,30.0,1,2.0
-22400934,2,HOU,hold,41.0,14.0,0,2.0
+22400934,2,HOU,full_clock,41.0,14.0,0,2.0
 22400934,3,ORL,quick,44.0,33.0,1,-1.0
 22400935,1,PHX,quick,56.0,36.0,2,-2.0
 22400935,2,PHX,normal,51.0,27.0,1,2.0
@@ -2924,7 +2924,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400975,1,WAS,quick,54.0,35.0,1,-1.0
 22400975,2,WAS,quick,56.0,36.0,1,-0.0
 22400975,3,DEN,quick,50.0,38.0,1,-5.0
-22400976,1,DAL,hold,43.0,15.0,1,2.0
+22400976,1,DAL,full_clock,43.0,15.0,1,2.0
 22400976,2,DAL,quick,48.0,35.0,1,-1.0
 22400976,3,PHI,quick,51.0,35.0,1,4.0
 22400977,1,LAL,quick,60.0,36.0,2,-2.0
@@ -2994,7 +2994,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22400998,2,DAL,normal,48.0,23.0,1,3.0
 22400998,3,IND,quick,59.0,38.0,1,-1.0
 22400999,1,ORL,quick,47.0,36.0,2,-2.0
-22400999,2,HOU,hold,41.0,13.0,1,3.0
+22400999,2,HOU,full_clock,41.0,13.0,1,3.0
 22400999,3,HOU,quick,41.0,32.0,1,2.0
 22401000,1,DET,normal,51.0,23.0,0,-0.0
 22401000,2,MIA,quick,46.0,28.0,1,2.0
@@ -3172,7 +3172,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22401057,3,DEN,quick,58.0,38.0,1,4.0
 22401058,1,BOS,quick,43.0,32.0,1,-0.0
 22401058,2,PHX,quick,45.0,39.0,1,2.0
-22401058,3,BOS,hold,51.0,11.0,0,-0.0
+22401058,3,BOS,full_clock,51.0,11.0,0,-0.0
 22401059,1,CLE,quick,41.0,35.0,1,0.0
 22401059,2,CLE,quick,46.0,36.0,2,2.0
 22401059,3,SAS,quick,42.0,33.0,1,-0.0
@@ -3291,7 +3291,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22401097,2,ATL,quick,41.0,36.0,1,0.0
 22401097,3,ATL,quick,45.0,33.0,2,2.0
 22401098,1,NYK,quick,47.0,29.0,1,6.0
-22401098,2,NYK,hold,40.0,15.0,1,2.0
+22401098,2,NYK,full_clock,40.0,15.0,1,2.0
 22401098,3,NYK,quick,53.0,28.0,1,2.0
 22401099,1,CHI,quick,50.0,32.0,1,6.0
 22401099,2,TOR,normal,54.0,16.0,0,-0.0
@@ -3334,7 +3334,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22401111,3,LAC,quick,55.0,36.0,1,-2.0
 22401112,1,WAS,quick,51.0,28.0,1,0.0
 22401112,2,ORL,quick,55.0,39.0,2,2.0
-22401112,3,ORL,hold,50.0,0.0,0,2.0
+22401112,3,ORL,full_clock,50.0,0.0,0,2.0
 22401113,1,BKN,quick,44.0,31.0,1,2.0
 22401113,2,MIN,normal,46.0,21.0,1,-0.0
 22401113,3,BKN,normal,48.0,25.0,0,0.0
@@ -3370,7 +3370,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22401123,3,HOU,quick,44.0,35.0,1,-3.0
 22401124,1,SAS,quick,43.0,34.0,1,0.0
 22401124,2,CLE,quick,45.0,30.0,1,-1.0
-22401124,3,SAS,hold,46.0,10.0,1,-1.0
+22401124,3,SAS,full_clock,46.0,10.0,1,-1.0
 22401125,1,DEN,quick,51.0,30.0,1,-0.0
 22401125,2,GSW,quick,50.0,33.0,2,2.0
 22401125,3,GSW,normal,42.0,18.0,1,0.0
@@ -3597,7 +3597,7 @@ game_id,PERIOD,offense,behavior,start_secs,end_secs,n_later_poss,net
 22401199,2,POR,quick,42.0,29.0,0,1.0
 22401199,3,POR,normal,47.0,21.0,0,2.0
 22401200,1,PHX,quick,44.0,31.0,1,-3.0
-22401200,2,SAC,hold,43.0,1.0,0,0.0
+22401200,2,SAC,full_clock,43.0,1.0,0,0.0
 22401200,3,SAC,quick,40.0,29.0,1,2.0
 22401201,1,ORL,quick,45.0,30.0,1,1.0
 22401201,2,ORL,quick,51.0,28.0,1,-3.0
