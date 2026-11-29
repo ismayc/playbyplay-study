@@ -701,7 +701,8 @@ def build_regions() -> dict[str, str]:
     windows = pl.read_csv(OUT / "team_period_windows.csv")
     n_games = windows["gameId"].n_unique()
 
-    team = pl.read_csv(OUT / "team_2for1.csv").sort("rate", descending=True)
+    team = pl.read_csv(OUT / "team_2for1.csv").sort(
+        ["rate", "teamTricode"], descending=[True, False])
     top = team.row(0, named=True)
     bot = team.row(-1, named=True)
     league = team["tfo"].sum() / team["windows"].sum()

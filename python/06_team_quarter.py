@@ -57,7 +57,8 @@ def build() -> tuple[pl.DataFrame, pl.DataFrame, pl.DataFrame]:
                  rate=pl.col("two_for_one").mean(),
                  own_pts=pl.col("points").mean(),
                  net_pts=pl.col("net").mean())
-            .sort("rate", descending=True))
+            # Team code breaks rate ties, so reruns write the same order.
+            .sort(["rate", "teamTricode"], descending=[True, False]))
 
     quarter = (joined.group_by("period")
                .agg(windows=pl.len(),

@@ -40,7 +40,7 @@ team <- windows %>%
   group_by(teamTricode) %>%
   summarise(windows = n(), tfo = sum(two_for_one), rate = mean(two_for_one),
             own_pts = mean(points), net_pts = mean(net), .groups = "drop") %>%
-  arrange(desc(rate))
+  arrange(desc(rate), teamTricode)
 quarter <- windows %>%
   group_by(period) %>%
   summarise(windows = n(), rate = mean(two_for_one),
