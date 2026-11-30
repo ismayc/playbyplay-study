@@ -332,6 +332,12 @@ def reconcile_sensitivity() -> bool:
                             ["team_periods", "mean_opp_personal_fouls", "share_with_any"])
     ok_all &= ok
     print(f"  {'PASS' if ok else 'FAIL'}  fouls_to_give {msg}")
+    ok, msg = _tables_match(pl.read_csv(root / "team_rate_test.csv"),
+                            pl.read_csv(root / "team_rate_test_r.csv"), ["group"],
+                            ["teams", "windows", "mean_windows", "league_rate", "rate_max",
+                             "rate_min", "rate_range", "chi_square", "df", "p_value"])
+    ok_all &= ok
+    print(f"  {'PASS' if ok else 'FAIL'}  team_rate_test {msg}")
     return ok_all
 
 

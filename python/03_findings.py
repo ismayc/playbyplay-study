@@ -27,6 +27,9 @@ OUT = ROOT / "output"
 README = ROOT / "README.md"
 MARKER = "## Findings"
 ABBR = re.compile(r'<abbr title="[^"]*">([^<]*)</abbr>')
+# from python/13_hold_decision.py: the cell minimum and the post hoc row's name
+MIN_ARM = 10
+POST_HOC_NAME = "stratified_post_hoc_without_dead_25_27"
 
 # Tricode -> the short market name used in prose.
 TEAM_CITY = {
@@ -444,9 +447,10 @@ def seasons_section() -> str:
         f"the three seasons)." if not rising else
         f"The quick rate rose every season ({qmin:.1%} to {qmax:.1%}).")
     spike = (
-        f" The bunching at the 32-second threshold is fading: the 31-33s spike "
-        f"fell from {first['spike_ratio']:.2f}× to {last['spike_ratio']:.2f}× the "
-        f"36-40s rate." if spike_falling else
+        f" The 31-33s spike went from {first['spike_ratio']:.2f}× to "
+        f"{last['spike_ratio']:.2f}× the 36-40s rate. The study computes no "
+        f"interval for that ratio, so the drop does not establish that the "
+        f"bunching is fading." if spike_falling else
         f" The 31-33s spike ran {first['spike_ratio']:.2f}× to "
         f"{last['spike_ratio']:.2f}× the 36-40s rate.")
     nba_net = (
@@ -573,6 +577,46 @@ def hold_section() -> str:
             return "favors holding"
         return "is not distinguishable from zero in this data"
 
+    # the post hoc check: the pooled NBA estimate without the biggest hold cell
+    ph = e("nba", "pooled", "primary", POST_HOC_NAME)
+    big_by = (cells.filter((pl.col("league") == "nba") & (pl.col("season") != "pooled")
+                           & (pl.col("band") == big["band"])
+                           & (pl.col("start_type") == big["start_type"]))
+              .sort("season"))
+    by_n = big_by["n_early"].to_list()
+    by_text = (", ".join(f"{n:,}" for n in by_n[:-1]) + f", and {by_n[-1]:,}"
+               if len(by_n) > 2 else " and ".join(f"{n:,}" for n in by_n))
+    dropped_in = [r["season"] for r in big_by.iter_rows(named=True) if r["n_early"] < MIN_ARM]
+    sign_flip = (nst["estimate"] < 0) != (ph["estimate"] < 0)
+    s_fav = {r["season"]: reading(r) for r in seasons_st.iter_rows(named=True)}
+    season_note = ""
+    if signs_differ and len(dropped_in) == 1:
+        d = dropped_in[0]
+        others = [s for s, v in s_fav.items() if s != d and v == "favors holding"]
+        if s_fav.get(d) == "favors shooting early" and others:
+            season_note = (
+                f" The seasons that disagree split on that cell too: {d}, the season "
+                f"that favors shooting early, leaves it out (only {big_by.filter(pl.col('season') == d)['n_early'][0]:,} "
+                f"possessions shot early, under the {MIN_ARM}-possession minimum), while "
+                f"{' and '.join(others)}, which "
+                f"{'favors' if len(others) == 1 else 'favor'} holding, "
+                f"{'keeps' if len(others) == 1 else 'keep'} it.")
+    if sign_flip and not _excl(nst["ci_lo"], nst["ci_hi"]):
+        cell_text = (
+            f"That one cell sets the sign of the pooled NBA estimate. Without it (a post "
+            f"hoc check, made after the results above were known and not part of "
+            f"`docs/design.md`), the pooled estimate is "
+            f"**{_ci(ph['estimate'], ph['ci_lo'], ph['ci_hi'])}** "
+            f"(`output/hold_decision_estimates.csv`, estimator `{POST_HOC_NAME}`).{season_note}"
+            f" The supported reading: holding for the last shot is a common choice, "
+            f"and this data cannot say whether it costs points.")
+    else:
+        cell_text = (
+            f"Without that cell (a post hoc check, not part of `docs/design.md`), the "
+            f"pooled estimate is {_ci(ph['estimate'], ph['ci_lo'], ph['ci_hi'])}."
+            f"{season_note} The supported reading: holding for the last shot is a "
+            f"common choice, and {verdict}.")
+
     return f"""
 ### 7. Hold for the last shot: the team that gets the ball after the mark
 
@@ -625,9 +669,9 @@ estimate is **{_ci(nst['estimate'], nst['ci_lo'], nst['ci_hi'])}**, which
 {cell_rows}
 
 {big_share:.0%} of NBA holds come from {big['start_type']}-ball starts at
-{big['band']} seconds, where only {big['n_early']:,} possessions shot early, so the
-stratified estimate leans on a small comparison group. The supported reading:
-holding for the last shot is a common choice, and {verdict}.
+{big['band']} seconds, where only {big['n_early']:,} possessions shot early
+({by_text} by season), so the stratified estimate leans on a small comparison
+group. {cell_text}
 """
 
 

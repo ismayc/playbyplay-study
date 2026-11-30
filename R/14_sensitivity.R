@@ -10,10 +10,12 @@
 #   2. restricted net gap under other first-shot windows and placebo splits
 #   3. the published comparison without heave periods (FGA >= 35 ft, <= 3 s)
 #   4. the opponent's personal fouls in the window, by arm
+#   5. a chi-square test that every team shares one 2-for-1 rate (added
+#      November 29, 2026, post hoc), from team_2for1_r.csv
 # Intervals: game-clustered bootstrap, 4,000 resamples.
 #
 # Outputs: output/efg_cost_r.csv, output/window_sensitivity_r.csv,
-#          output/fouls_to_give_r.csv
+#          output/fouls_to_give_r.csv, output/team_rate_test_r.csv
 # Run: Rscript R/14_sensitivity.R
 
 suppressPackageStartupMessages({
@@ -159,5 +161,19 @@ for (gi in seq_along(GROUPS)) {
 write_csv(bind_rows(efg_rows), file.path(ROOT, "output", "efg_cost_r.csv"))
 write_csv(bind_rows(win_rows), file.path(ROOT, "output", "window_sensitivity_r.csv"))
 write_csv(bind_rows(foul_rows), file.path(ROOT, "output", "fouls_to_give_r.csv"))
+
+# 5. team rates: Pearson chi-square test that every team shares one 2-for-1
+# rate, NBA 2023-24, from the R pipeline's own team table
+team <- read_csv(file.path(ROOT, "output", "team_2for1_r.csv"), show_col_types = FALSE)
+test <- suppressWarnings(chisq.test(cbind(team$tfo, team$windows - team$tfo), correct = FALSE))
+team_test <- tibble(group = "nba 2023-24", teams = nrow(team), windows = sum(team$windows),
+                    mean_windows = mean(team$windows),
+                    league_rate = sum(team$tfo) / sum(team$windows),
+                    rate_max = max(team$rate), rate_min = min(team$rate),
+                    rate_range = max(team$rate) - min(team$rate),
+                    chi_square = unname(test$statistic), df = unname(test$parameter),
+                    p_value = test$p.value)
+write_csv(team_test, file.path(ROOT, "output", "team_rate_test_r.csv"))
+print(as.data.frame(team_test))
 print(as.data.frame(bind_rows(efg_rows)))
 print(as.data.frame(bind_rows(win_rows)))

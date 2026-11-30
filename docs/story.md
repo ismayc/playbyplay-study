@@ -1,4 +1,4 @@
-# The 2-for-1 is real, coaches run it on purpose, and its edge is modest
+# The 2-for-1 is real and coaches run it on purpose; its small edge cannot be separated from selection
 
 With thirty-some seconds left in a quarter, a team with the ball faces a
 genuine strategic fork: shoot quickly and get an extra possession before
@@ -38,8 +38,8 @@ team with the ball is sorted by what it chose.
 The first question has a sharp answer, and it comes from a discontinuity
 rather than an average. Of the 7,221 team-periods with a shot in the final
 minute of quarters one through three, 78% took their first shot with 32 or
-more seconds left. But that share alone is weak evidence, because later in
-the window there is simply more time in which to shoot. The strong evidence
+more seconds left. But that share alone is weak evidence, because a team
+with the ball earlier in the window has more time in which to shoot. The strong evidence
 is *where* the shots bunch: teams launch at 31–33 seconds at 201
 team-periods per second, versus 147 in the 36–40 second band. That is
 1.37× the rate, in the band with *fewer* natural shooting opportunities.
@@ -81,30 +81,32 @@ That cost is small next to the extra possession, but it is not zero.
 
 <div class="eyebrow beat">The scouting report</div>
 
-## Everybody plays it. Sacramento just plays it hardest.
+## Every team plays it, and the data cannot rank them
 
 Two natural follow-ups deserve their own figures. First, who actually
-hunts the 2-for-1? The behavioral dial is team-controlled, and the league
-spread is real but modest: Sacramento leads at 85% of its final-minute
-windows, Chicago trails at 73%, and every team sits above 70%. This is a
-league-wide habit with team accents, not a strategy some teams run and
+hunts the 2-for-1? Every team does. Sacramento leads at 85% of its
+final-minute windows, Chicago trails at 73%, and every team sits above
+70%. A test that all 30 teams share one rate cannot reject it
+(p = 0.096), so the data do not show that any team plays it harder than
+the rest. This is a league-wide habit, not a strategy some teams run and
 others refuse.
 
-{{fig:fig3_team_2for1|Every team's 2-for-1 rate, sorted, with the league line marked. The scouting read: the spread from Sacramento (85%) to Chicago (73%) is about 12 points, so opponent tendency is worth knowing but nobody truly abstains. Hover a team for its window count and points outcomes.}}
+{{fig:fig3_team_2for1|Every team's 2-for-1 rate, sorted, with the league line marked. The spread from Sacramento (85%) to Chicago (73%) is about 12 points, which a test of equal team rates cannot tell from chance, and no team abstains. Hover a team for its window count and points outcomes.}}
 
 <div class="eyebrow beat">Context check</div>
 
-## The clock decides, not the quarter
+## The quarter barely matters
 
 Second, does the quarter matter? Almost not at all. The 2-for-1 rate is
 78.4% in the first quarter, 78.0% in the second, and 76.8% in the third.
-The payoff ordering also holds in every quarter: taking the 2-for-1 wins
-each one on own points and on net. That flatness is itself informative.
-The decision is driven by the clock, not the scoreboard or the stage of
-the game, at least through three quarters (the fourth is excluded by
-design, because endgame strategy changes everything).
+The raw ordering also holds in every quarter: team-periods whose first
+shot of the final minute came with 32 or more seconds left score more than
+those whose first shot came later, on own points and on net. Like the raw gap above, that
+compares having the ball early with getting it late. The rate barely
+moves with the stage of the game, at least through three quarters (the
+fourth is excluded by design, because endgame strategy changes everything).
 
-{{fig:fig4_quarter_2for1|Own points per window by quarter, 2-for-1 versus hold. Necessary because "does context change the answer?" is the first question a coach asks: the bars barely move across quarters, so the recommendation survives without a quarter-by-quarter carve-out.}}
+{{fig:fig4_quarter_2for1|Own points per window by quarter, for team-periods whose first shot came before the 2-for-1 threshold and those whose first shot came after it. Necessary because "does context change the answer?" is the first question a coach asks: the bars barely move across quarters, so the raw comparison looks the same in each quarter.}}
 
 <div class="eyebrow beat">Three seasons</div>
 
@@ -113,13 +115,14 @@ design, because endgame strategy changes everything).
 One season could not say whether the 2-for-1 was still taking over. Three
 can. Looking only at the team that has the ball at the 40-second mark, the
 share that goes quick sits at 84.5%, 82.4%, and 83.0% across 2023-24 to
-2025-26: flat, not rising. The bunching at the 32-second threshold also
-softened, from 1.37× to 1.19× the rate in the 36–40 second band. The play is
-standard, but the league has not finished converging on it.
+2025-26: flat, not rising. The bunching at the 32-second threshold went
+from 1.37× to 1.19× the rate in the 36–40 second band, but the study puts
+no interval on that ratio, so three seasons do not establish a decline.
+The play is standard league-wide.
 
 <div class="eyebrow beat">Holding for the last shot</div>
 
-## Holds are common, and the data cannot say they lose
+## Holds are common, and the data cannot say whether they cost points
 
 An earlier version of this page said holds for the last shot had almost
 disappeared. That was a definition problem: it counted only teams already
@@ -139,12 +142,16 @@ more often after a steal or a defensive rebound, and from earlier start
 times. Comparing holds with early shots that started in the same time band
 and the same way, the pooled NBA difference is −0.18 [−0.39, +0.04], which
 this data cannot distinguish from zero, and the WNBA's is +0.08
-[−0.28, +0.41]. The NBA seasons disagree with each other, and the
-comparison is thin where holds are most common: after a made basket with 25
-to 27 seconds left, 794 possessions held and only 27 shot early. The
-supported reading is that holding for the last shot is a common choice, and
-once the start of the possession is held fixed, this data does not show
-that shooting early beats it.
+[−0.28, +0.41]. The comparison is thin where holds are most common: of
+possessions that start with 25-27 seconds left after a dead ball (a made
+basket, a free throw, or another stoppage), 794 held and only 27 shot early
+(5, 10, and 12 by season). That one cell sets the sign of the NBA estimate.
+Without it (a post hoc check, made after these results were known), the
+pooled NBA difference is +0.22 [+0.07, +0.37]. The NBA seasons disagree
+partly through that cell too: 2023-24, the season that favors shooting
+early, leaves it out, because only 5 of its possessions there shot early,
+under the study's minimum. The data cannot say whether holding for the
+last shot costs points.
 
 {{fig:fig7_hold_vs_early|Shoot early minus hold, net points to the end of the period, comparing possessions that started in the same time band and the same way, with 95% intervals that resample games. Necessary because the raw comparison favors shooting early, and this one shows how much of that is how the possession started: the pooled intervals include zero.}}
 

@@ -17,6 +17,8 @@ last section). R/14_sensitivity.R repeats every one independently and
    that have a field-goal attempt of 35 feet or more with 3 s or less left.
 4. Fouls to give (PB-6): personal fouls by the opponent in the window, per
    team-period, by arm.
+5. Team rates (added November 29, 2026, post hoc): a Pearson chi-square test
+   that all 30 teams share one 2-for-1 rate, NBA 2023-24.
 
 Every interval is a game-clustered bootstrap (4,000 resamples of games):
 the two teams of a game-period have exactly opposite net points, and a
@@ -25,7 +27,7 @@ game's periods share its teams.
 Inputs : data/raw_pbp (events, via 02_analysis.load_events) and each
          season's output team_period_windows.csv
 Outputs: output/efg_cost.csv, output/window_sensitivity.csv,
-         output/fouls_to_give.csv
+         output/fouls_to_give.csv, output/team_rate_test.csv
 
 Run: python python/14_sensitivity.py [--check]
 """
@@ -37,6 +39,7 @@ from pathlib import Path
 
 import numpy as np
 import polars as pl
+from scipy.stats import chi2
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import seasons  # noqa: E402
@@ -121,6 +124,24 @@ def season_events(lg: str, ssn: str, mod) -> pl.DataFrame:
     return ev.filter(pl.col("period").is_in([1, 2, 3]) & (pl.col("secs_left") <= 60))
 
 
+def team_rate_test() -> pl.DataFrame:
+    """5. Pearson chi-square test that every team has the same 2-for-1 rate
+    (first shot at 32+ s), NBA 2023-24, from output/team_2for1.csv."""
+    t = pl.read_csv(OUT / "team_2for1.csv")
+    obs = np.column_stack([t["tfo"].to_numpy(), (t["windows"] - t["tfo"]).to_numpy()]
+                          ).astype(float)
+    expected = np.outer(obs.sum(axis=1), obs.sum(axis=0)) / obs.sum()
+    stat = float(((obs - expected) ** 2 / expected).sum())
+    df = (obs.shape[0] - 1) * (obs.shape[1] - 1)
+    return pl.DataFrame([{
+        "group": "nba 2023-24", "teams": t.height, "windows": int(t["windows"].sum()),
+        "mean_windows": float(t["windows"].mean()),
+        "league_rate": float(t["tfo"].sum() / t["windows"].sum()),
+        "rate_max": float(t["rate"].max()), "rate_min": float(t["rate"].min()),
+        "rate_range": float(t["rate"].max() - t["rate"].min()),
+        "chi_square": stat, "df": df, "p_value": float(chi2.sf(stat, df))}])
+
+
 def main() -> int:
     mod = _load_02()
     groups = {"nba 2023-24": [("nba", "2023-24")],
@@ -197,6 +218,7 @@ def main() -> int:
     emit(pl.DataFrame(efg_rows), OUT / "efg_cost.csv")
     emit(pl.DataFrame(win_rows), OUT / "window_sensitivity.csv")
     emit(pl.DataFrame(foul_rows), OUT / "fouls_to_give.csv")
+    emit(team_rate_test(), OUT / "team_rate_test.csv")
     if CHECK:
         print("SENSITIVITY CHECK " + ("PASSED (every table reproduces)" if not DRIFT
               else "FAILED: " + ", ".join(DRIFT)))

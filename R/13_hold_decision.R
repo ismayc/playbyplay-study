@@ -39,6 +39,12 @@ REPS <- 4000
 SEEDS <- c("nba 2023-24" = 2301, "nba 2024-25" = 2302, "nba 2025-26" = 2303,
            "wnba 2024" = 2304, "wnba 2025" = 2305, "wnba 2026" = 2306,
            "nba pooled" = 2311, "wnba pooled" = 2312)
+# Post hoc check, added November 29, 2026 after the pooled NBA estimate was
+# known (not in docs/design.md): the pooled NBA stratified estimate without
+# the dead-ball 25-27 s cell, where only 5, 10, and 12 possessions shot early
+# by season. Same cells, weights, and bootstrap otherwise.
+POST_HOC_DROP <- c("25-27", "dead")
+POST_HOC_NAME <- "stratified_post_hoc_without_dead_25_27"
 
 season_dir <- function(league, season) {
   if (league == "nba" && season == "2023-24") file.path(ROOT, "output")
@@ -146,9 +152,15 @@ cell_summary <- function(frame, arm_col) {
 # Game-clustered bootstrap of the raw and stratified shoot-early minus hold.
 # Each game becomes one row of sums and counts per (cell, arm); a resample
 # draws games with replacement and recombines those rows.
-hold_estimates <- function(frame, arm_col, seed) {
+# With drop_cell = c(band, start_type), that cell is also left out of the
+# stratified estimate and only the stratified row is returned (post hoc check).
+hold_estimates <- function(frame, arm_col, seed, drop_cell = NULL) {
   cells <- cell_summary(frame, arm_col)
-  kept <- cells %>% filter(n_early >= MIN_ARM, n_hold >= MIN_ARM) %>%
+  kept <- cells %>% filter(n_early >= MIN_ARM, n_hold >= MIN_ARM)
+  if (!is.null(drop_cell)) {
+    kept <- kept %>% filter(!(band == drop_cell[1] & start_type == drop_cell[2]))
+  }
+  kept <- kept %>%
     mutate(cell = paste(band, start_type, sep = "|"), w = n_hold / sum(n_hold))
   f <- frame %>%
     mutate(a = .data[[arm_col]], cell = paste(band, start_type, sep = "|")) %>%
@@ -186,7 +198,7 @@ hold_estimates <- function(frame, arm_col, seed) {
 
   base <- tibble(reps = REPS, n_early = sum(f$a == "early"), n_hold = sum(f$a == "hold"),
                  games = length(games))
-  bind_rows(
+  out <- bind_rows(
     tibble(estimator = "raw", estimate = full[["raw"]],
            ci_lo = quantile(boots[, "raw"], 0.025, names = FALSE, type = 7),
            ci_hi = quantile(boots[, "raw"], 0.975, names = FALSE, type = 7)) %>%
@@ -200,6 +212,8 @@ hold_estimates <- function(frame, arm_col, seed) {
              holds_dropped = as.integer(sum(cells$n_hold) - sum(kept$n_hold)),
              reps_dropped = as.integer(sum(!strat_ok)))
   )
+  if (is.null(drop_cell)) return(out)
+  out %>% filter(estimator == "stratified") %>% mutate(estimator = POST_HOC_NAME)
 }
 
 per_season <- pmap(SEASONS, function(league, season) {
@@ -233,7 +247,11 @@ estimates <- map_dfr(groups, function(g) {
   seed <- SEEDS[[paste(g$league, g$season)]]
   bind_rows(
     hold_estimates(g$frame, "arm", seed) %>% mutate(rule = "primary"),
-    hold_estimates(g$frame, "arm_alt", seed + 100) %>% mutate(rule = "within_8s")
+    hold_estimates(g$frame, "arm_alt", seed + 100) %>% mutate(rule = "within_8s"),
+    if (g$league == "nba" && g$season == "pooled") {
+      hold_estimates(g$frame, "arm", seed + 200, drop_cell = POST_HOC_DROP) %>%
+        mutate(rule = "primary")
+    }
   ) %>% mutate(league = g$league, season = g$season, .before = 1)
 }) %>% relocate(rule, .after = season)
 

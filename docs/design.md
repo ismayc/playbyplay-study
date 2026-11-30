@@ -152,3 +152,19 @@ Both languages compute them (`python/14_sensitivity.py`,
   field-goal attempt of 35 feet or more in the last 3 seconds.
 - Fouls to give: non-shooting fouls by the opponent in the window, per
   team-period, by arm.
+
+## Post hoc checks added on November 29, 2026 (results known before writing)
+
+An outside recheck found that the pooled NBA stratified estimate takes its
+sign from one cell. These checks were chosen after every result above was
+known, so they are not pre-specified tests.
+
+- The pooled NBA stratified estimate (primary rule) without the dead-ball
+  25-27 second cell, with the same cells, weights, minimum, and
+  game-clustered bootstrap otherwise: estimator
+  `stratified_post_hoc_without_dead_25_27` in
+  `output/hold_decision_estimates.csv` (`python/13_hold_decision.py`,
+  `R/13_hold_decision.R`).
+- A Pearson chi-square test that all 30 teams share one 2-for-1 rate, NBA
+  2023-24: `output/team_rate_test.csv` (`python/14_sensitivity.py`,
+  `R/14_sensitivity.R`).

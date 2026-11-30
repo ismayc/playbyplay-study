@@ -12,7 +12,9 @@ Diagrams:
                     threshold) on one real 2-for-1, and how the decision
                     team's choice is sorted into quick, normal, and full clock
                     (data/possessions/nba_2023-24.parquet, data/raw_pbp/,
-                    output/decision_windows.csv, output/decision_summary.csv)
+                    output/built/decision_windows.csv,
+                    output/built/decision_summary.csv: the built source,
+                    as in README section 4)
   dg2_own_to_net    how the own-points headline becomes the fair net
                     comparison: each step and its interval
                     (output/seasons_summary.csv, output/seasons_pooled.csv,
@@ -113,7 +115,9 @@ def events(game: str, period: int) -> pl.DataFrame:
 # ---------------------------------------------------------------- dg1
 def final_minute(narrow: bool) -> fd.Diagram:
     game, period = QUICK_EXAMPLE
-    dw = pl.read_csv(OUT / "decision_windows.csv")
+    # built source (output/built/), the one README section 4 and the
+    # drawn possessions (data/possessions/) use
+    dw = pl.read_csv(OUT / "built" / "decision_windows.csv")
     dec = dw.filter((pl.col("game_id") == int(game)) & (pl.col("PERIOD") == period)).row(0, named=True)
     assert dec["behavior"] == "quick" and dec["n_later_poss"] == 1, dec
     ev = events(game, period)
@@ -153,7 +157,8 @@ def final_minute(narrow: bool) -> fd.Diagram:
     n_own = 1 + sum(s["team"] == dteam for s in after)
     n_opp = sum(s["team"] == opp for s in after)
 
-    summ = {r["behavior"]: r for r in pl.read_csv(OUT / "decision_summary.csv").iter_rows(named=True)}
+    summ = {r["behavior"]: r for r in
+            pl.read_csv(OUT / "built" / "decision_summary.csv").iter_rows(named=True)}
     total = sum(r["n"] for r in summ.values())
 
     W = 360 if narrow else 760

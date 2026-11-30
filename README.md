@@ -398,7 +398,7 @@ exactly and every interval endpoint within 10% of the interval's width,
 | NBA 2023-24 to 2025-26 | +0.75 [+0.70, +0.81] | +0.81 [+0.72, +0.90] | +0.22 [+0.10, +0.34] | +0.65 [+0.33, +0.95] |
 | WNBA 2024 to 2026 | +0.54 [+0.43, +0.65] | +0.56 [+0.40, +0.72] | -0.13 [-0.36, +0.11] | +0.71 [+0.25, +1.18] |
 
-1. **NBA.** **The quick rate is not still rising** (82.4% to 84.5% across the three seasons). The bunching at the 32-second threshold is fading: the 31-33s spike fell from 1.37× to 1.19× the 36-40s rate.
+1. **NBA.** **The quick rate is not still rising** (82.4% to 84.5% across the three seasons). The 31-33s spike went from 1.37× to 1.19× the 36-40s rate. The study computes no interval for that ratio, so the drop does not establish that the bunching is fading.
 2. **NBA, the open question from one season.** Pooled over three seasons, the restricted-sample net gap is **+0.223 [+0.100, +0.344]**, which excludes zero. Section 2's window checks still apply: it is an association that narrows selection, not the effect of the choice. Quick minus full
    clock for the team with the ball at 40 seconds pools to
    **+0.65 [+0.33, +0.95]** net points over
@@ -490,6 +490,6 @@ The NBA seasons do not agree with each other: at least one season favors shootin
 | 34-38 s | live | 11 | 1,254 | +1.55 | +0.82 |
 
 36% of NBA holds come from dead-ball starts at
-25-27 seconds, where only 27 possessions shot early, so the
-stratified estimate leans on a small comparison group. The supported reading:
-holding for the last shot is a common choice, and once the start of the possession is held fixed, this data does not show that shooting early beats it.
+25-27 seconds, where only 27 possessions shot early
+(5, 10, and 12 by season), so the stratified estimate leans on a small comparison
+group. That one cell sets the sign of the pooled NBA estimate. Without it (a post hoc check, made after the results above were known and not part of `docs/design.md`), the pooled estimate is **+0.22 [+0.07, +0.37]** (`output/hold_decision_estimates.csv`, estimator `stratified_post_hoc_without_dead_25_27`). The seasons that disagree split on that cell too: 2023-24, the season that favors shooting early, leaves it out (only 5 possessions shot early, under the 10-possession minimum), while 2025-26, which favors holding, keeps it. The supported reading: holding for the last shot is a common choice, and this data cannot say whether it costs points.

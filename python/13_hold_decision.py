@@ -18,7 +18,9 @@ Cells  : start band (25-27, 28-30, 31-33, 34-38) x start type (live ball:
          second; dead ball otherwise).
 Estimates: raw difference; stratified difference (cells with at least
          MIN_ARM in each arm, weighted by holds). Positive favors shooting
-         early. Game-clustered bootstrap, 4,000 resamples.
+         early. Game-clustered bootstrap, 4,000 resamples. One post hoc
+         row (NBA pooled, primary rule): the stratified estimate without
+         the dead-ball 25-27 s cell (POST_HOC_DROP below).
 
 R/13_hold_decision.R repeats all of it independently; 04_reconcile.py --hold
 compares the two.
@@ -184,14 +186,20 @@ def cells_table(frame: pl.DataFrame, arm_col: str) -> pl.DataFrame:
             .sort("band", "start_type"))
 
 
-def estimates(frame: pl.DataFrame, arm_col: str, seed: int) -> list[dict]:
+def estimates(frame: pl.DataFrame, arm_col: str, seed: int,
+              drop_cell: tuple[str, str] | None = None) -> list[dict]:
     """Raw and stratified shoot-early minus hold, game-clustered bootstrap.
 
     Each game is summarized as sums and counts per (cell, arm); a resample
-    draws games with replacement and recombines those sums."""
+    draws games with replacement and recombines those sums. With drop_cell
+    (band, start type), that cell is also left out of the stratified
+    estimate and only the stratified row is returned (the post hoc check)."""
     f = frame.filter(pl.col(arm_col).is_in(["early", "hold"]))
     cells = cells_table(frame, arm_col)
     kept = cells.filter((pl.col("n_early") >= MIN_ARM) & (pl.col("n_hold") >= MIN_ARM))
+    if drop_cell is not None:
+        kept = kept.filter(~((pl.col("band") == drop_cell[0])
+                             & (pl.col("start_type") == drop_cell[1])))
     holds_dropped = int(cells["n_hold"].sum() - kept["n_hold"].sum())
     keys = [f"{b}|{t}" for b, t in kept.select("band", "start_type").iter_rows()]
     weights = kept["n_hold"].to_numpy().astype(float)
@@ -244,12 +252,21 @@ def estimates(frame: pl.DataFrame, arm_col: str, seed: int) -> list[dict]:
         lo, hi = np.quantile(np.array(boots), [0.025, 0.975])
         rows.append({"estimator": name, "estimate": float(est), "ci_lo": float(lo),
                      "ci_hi": float(hi), "reps": REPS, **base, **extra})
+    if drop_cell is not None:
+        return [{**rows[1], "estimator": POST_HOC_NAME}]
     return rows
 
 
 SEEDS = {("nba", "2023-24"): 1301, ("nba", "2024-25"): 1302, ("nba", "2025-26"): 1303,
          ("wnba", "2024"): 1304, ("wnba", "2025"): 1305, ("wnba", "2026"): 1306,
          ("nba", "pooled"): 1311, ("wnba", "pooled"): 1312}
+
+# Post hoc check, added November 29, 2026 after the pooled NBA estimate was
+# known (not in docs/design.md): the pooled NBA stratified estimate without
+# the dead-ball 25-27 s cell, where only 5, 10, and 12 possessions shot early
+# by season. Same cells, weights, and bootstrap otherwise.
+POST_HOC_DROP = ("25-27", "dead")
+POST_HOC_NAME = "stratified_post_hoc_without_dead_25_27"
 
 
 def main() -> int:
@@ -280,6 +297,9 @@ def main() -> int:
         for rule, col, bump in [("primary", "arm", 0), ("within_8s", "arm_alt", 100)]:
             for r in estimates(frame, col, SEEDS[(lg, ssn)] + bump):
                 ests.append({"league": lg, "season": ssn, "rule": rule, **r})
+        if (lg, ssn) == ("nba", "pooled"):
+            for r in estimates(frame, "arm", SEEDS[(lg, ssn)] + 200, drop_cell=POST_HOC_DROP):
+                ests.append({"league": lg, "season": ssn, "rule": "primary", **r})
 
     emit(pl.DataFrame(counts), OUT / "hold_decision_counts.csv")
     emit(pl.concat(cells).select("league", "season", "band", "start_type", "n_early", "n_hold",
